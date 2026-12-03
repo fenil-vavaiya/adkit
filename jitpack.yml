@@ -1,0 +1,5 @@
+# AGP 9.x needs JDK 17+; the Gradle daemon then provisions the toolchain from gradle-daemon-jvm.properties.
+jdk:
+  - openjdk21
+install:
+  - ./gradlew :adkit:publishToMavenLocal -x lint

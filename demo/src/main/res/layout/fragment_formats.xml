@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_note" />
+    <Button android:id="@+id/interstitial" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_interstitial" />
+    <Button android:id="@+id/rewarded" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_rewarded" />
+    <Button android:id="@+id/rewardedInterstitial" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_rewarded_interstitial" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/formats_events" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:id="@+id/events" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+    </ScrollView>
+</LinearLayout>

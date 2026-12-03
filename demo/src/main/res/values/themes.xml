@@ -1,0 +1,18 @@
+<resources>
+    <style name="Base.Theme.AdKitDemo" parent="Theme.Material3.DayNight.NoActionBar" />
+
+    <style name="Theme.AdKitDemo" parent="Base.Theme.AdKitDemo" />
+
+    <style name="Widget.AdKitDemo.Button" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_marginEnd">6dp</item>
+    </style>
+
+    <style name="TextAppearance.AdKitDemo.Mono" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textIsSelectable">true</item>
+    </style>
+
+    <style name="TextAppearance.AdKitDemo.Section" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:layout_marginTop">12dp</item>
+    </style>
+</resources>

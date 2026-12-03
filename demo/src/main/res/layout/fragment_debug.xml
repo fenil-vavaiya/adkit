@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <Button android:id="@+id/openPanel" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_open_panel" />
+    <Button android:id="@+id/adInspector" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_ad_inspector" />
+    <Button android:id="@+id/suppressAppOpen" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_suppress_app_open" />
+    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/premium" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_premium" />
+    <TextView android:id="@+id/extra" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+</LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adkit_loading_ad">Loading ad…</string>
+    <string name="adkit_ad_badge">Ad</string>
+    <string name="adkit_debug_panel_title">AdKit debug</string>
+</resources>

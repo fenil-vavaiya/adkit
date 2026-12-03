@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">AdKit Demo</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+
+    <string name="tab_config">Config</string>
+    <string name="tab_simulator">Simulator</string>
+    <string name="tab_formats">Formats</string>
+    <string name="tab_debug">Debug</string>
+    <string name="splash_text">Starting AdKit…</string>
+
+    <!-- Config tab -->
+    <string name="config_status">Status</string>
+    <string name="config_consent">Consent</string>
+    <string name="config_debug_geography">Debug geography (next consent request)</string>
+    <string name="config_gather_consent">Gather consent</string>
+    <string name="config_reset_consent">Reset consent</string>
+    <string name="config_privacy_options">Privacy options</string>
+    <string name="config_force_fetch">Force fetch</string>
+    <string name="config_override">Local override (JSON)</string>
+    <string name="config_override_hint">{ "ads_enabled": false }</string>
+    <string name="config_apply_override">Apply override</string>
+    <string name="config_reset_override">Reset override</string>
+    <string name="config_preset_counter">Preset: counter</string>
+    <string name="config_preset_after_show">Preset: after_show</string>
+    <string name="config_preset_broken">Preset: broken JSON</string>
+    <string name="config_resolved">Resolved config (value · source)</string>
+    <string name="config_override_applied">Override applied.</string>
+    <string name="config_override_applied_warnings">Override applied, values dropped: %1$s</string>
+    <string name="config_override_rejected">Override REJECTED, previous config kept: %1$s</string>
+    <string name="config_override_cleared">Override cleared.</string>
+    <string name="config_fetch_requested">Fetch requested…</string>
+    <string name="config_consent_done">Consent flow finished.</string>
+    <string name="never">never</string>
+    <string name="none">none</string>
+
+    <!-- Simulator tab -->
+    <string name="sim_placement">Placement</string>
+    <string name="sim_trigger">Trigger</string>
+    <string name="sim_trigger_100">Trigger ×100</string>
+    <string name="sim_next_day">Next day</string>
+    <string name="sim_new_session">New session</string>
+    <string name="sim_new_user">Become new user</string>
+    <string name="sim_plus_minute">+1 min</string>
+    <string name="sim_plus_hour">+1 h</string>
+    <string name="sim_premium">Premium</string>
+    <string name="sim_ad_ready">Ad ready</string>
+    <string name="sim_consent">Consent OK</string>
+    <string name="sim_clear_log">Clear log</string>
+    <string name="sim_no_placements">No full-screen placements in the config.</string>
+
+    <!-- Formats tab -->
+    <string name="formats_note">Real ad loading arrives in Sessions 2–3. These buttons run the real API and Gatekeeper (on the real clock and counters); results stream from AdKit.events below.</string>
+    <string name="formats_interstitial">showInterstitial(pdf_saved)</string>
+    <string name="formats_rewarded">showRewarded(unlock_export)</string>
+    <string name="formats_rewarded_interstitial">showRewardedInterstitial(bonus)</string>
+    <string name="formats_events">AdKit.events</string>
+
+    <!-- Debug tab -->
+    <string name="debug_open_panel">Open AdKit debug panel</string>
+    <string name="debug_ad_inspector">Open Ad Inspector</string>
+    <string name="debug_premium">Premium (real AdKit.setPremium)</string>
+    <string name="debug_suppress_app_open">suppressNextAppOpen()</string>
+    <string name="debug_extra">placementExtra(files_native, every_n_items) = %1$d</string>
+</resources>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_status" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+        <Button android:id="@+id/forceFetch" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_force_fetch" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_consent" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+        <TextView android:id="@+id/consent" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_debug_geography" />
+        <Spinner android:id="@+id/geography" android:layout_width="match_parent" android:layout_height="48dp" />
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <Button android:id="@+id/gatherConsent" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_gather_consent" />
+                <Button android:id="@+id/resetConsent" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_reset_consent" />
+                <Button android:id="@+id/privacyOptions" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_privacy_options" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_override" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+        <EditText
+            android:id="@+id/overrideJson"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:hint="@string/config_override_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="4"
+            android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <Button android:id="@+id/applyOverride" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_apply_override" />
+                <Button android:id="@+id/resetOverride" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_reset_override" />
+            </LinearLayout>
+        </HorizontalScrollView>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <Button android:id="@+id/presetCounter" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_counter" />
+                <Button android:id="@+id/presetAfterShow" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_after_show" />
+                <Button android:id="@+id/presetBroken" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_broken" />
+            </LinearLayout>
+        </HorizontalScrollView>
+        <TextView android:id="@+id/overrideResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_resolved" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+        <TextView android:id="@+id/entries" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,311 @@
+package com.roviora.adkit
+
+import android.app.Activity
+import android.app.Application
+import android.view.View
+import android.view.ViewGroup
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.roviora.adkit.core.AdKitEngine
+import com.roviora.adkit.util.CompletionGuard
+import com.roviora.adkit.util.Logger
+import com.roviora.adkit.util.guard
+import com.roviora.adkit.util.onDestroyed
+import com.roviora.adkit.util.runOnMain
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * AdKit's single entry point. Every method is safe to call at any time (before [init], with no
+ * network, no Firebase, a dying Activity…): it never throws, and every completion callback fires
+ * exactly once.
+ */
+@OptIn(AdKitDebugApi::class)
+public object AdKit {
+
+    @Volatile
+    private var engine: AdKitEngine? = null
+
+    private val _events = MutableSharedFlow<AdKitEvent>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val _configInfo = MutableStateFlow<AdKitConfigInfo?>(null)
+    private val _consentInfo = MutableStateFlow<AdKitConsentInfo?>(null)
+
+    /** What AdKit did: shows, skips with reasons, config and consent changes. */
+    public val events: SharedFlow<AdKitEvent> = _events
+
+    public val isInitialized: Boolean get() = engine != null
+
+    /** Call once from `Application.onCreate()`. Later calls are ignored. */
+    public fun init(application: Application, options: AdKitOptions) {
+        if (engine != null) {
+            Logger.w("AdKit.init called twice: ignored")
+            return
+        }
+        Logger.enabled = options.logging
+        guard("AdKit.init") {
+            synchronized(this) {
+                if (engine == null) {
+                    engine = AdKitEngine(application, options, _events, _configInfo, _consentInfo).also { it.start() }
+                }
+            }
+        }
+    }
+
+    // region Splash, consent, privacy
+
+    /**
+     * Gathers consent, waits (bounded by `app_open.cold_start_timeout_ms`) for the config, then calls
+     * [onDone] exactly once — also if the Activity is destroyed first.
+     */
+    public fun runSplash(activity: Activity, onDone: () -> Unit) {
+        val done = CompletionGuard("runSplash", onDone)
+        val e = engine ?: return run { Logger.w("runSplash before init"); done.complete("not initialised") }
+        try {
+            (activity as? LifecycleOwner)?.let { onDestroyed(it) { done.complete("activity destroyed") } }
+            e.scope.launch {
+                try {
+                    e.runSplash(activity)
+                } catch (t: Throwable) {
+                    Logger.e("runSplash failed", t)
+                } finally {
+                    done.complete("splash finished")
+                }
+            }
+        } catch (t: Throwable) {
+            Logger.e("runSplash failed", t)
+            done.complete("error")
+        }
+    }
+
+    /** True once consent allows ad requests (cached from the previous launch until updated). */
+    public val canRequestAds: Boolean get() = engine?.let { guard("canRequestAds") { it.consent.canRequestAds } } ?: false
+
+    /** Show a "Privacy settings" entry in the host's Settings screen when this is true. */
+    public val isPrivacyOptionsRequired: Boolean
+        get() = engine?.let { guard("isPrivacyOptionsRequired") { it.consent.privacyOptionsRequired } } ?: false
+
+    /** Opens Google's privacy options form; [onDismissed] fires exactly once. */
+    public fun showPrivacyOptions(activity: Activity, onDismissed: () -> Unit = {}) {
+        val done = CompletionGuard("showPrivacyOptions", onDismissed)
+        val e = engine ?: return run { done.complete("not initialised") }
+        runOnMain {
+            try {
+                e.consent.showPrivacyOptions(activity) {
+                    e.sdk.initializeIfAllowed(e.consent.canRequestAds)
+                    done.complete("dismissed")
+                }
+            } catch (t: Throwable) {
+                Logger.e("showPrivacyOptions failed", t)
+                done.complete("error")
+            }
+        }
+    }
+
+    // endregion
+
+    // region Full-screen formats
+
+    /** Shows an interstitial for [placement] if the rules allow, else skips. [onDone] fires exactly once. */
+    public fun showInterstitial(activity: Activity, placement: String, onDone: () -> Unit) {
+        showFullscreen(activity, placement, AdFormat.INTERSTITIAL, onReward = null, onDone)
+    }
+
+    /** True when a rewarded ad for [placement] is loaded and can be shown now. */
+    public fun isRewardedReady(placement: String): Boolean = false // TODO(adkit): Session 2
+
+    /**
+     * Shows a rewarded ad the user chose to watch. [onReward] fires at most once — also when no ad
+     * can be shown and the placement has `reward_if_unavailable`. [onDone] fires exactly once.
+     */
+    public fun showRewarded(activity: Activity, placement: String, onReward: () -> Unit, onDone: () -> Unit) {
+        showFullscreen(activity, placement, AdFormat.REWARDED, onReward, onDone)
+    }
+
+    public fun showRewardedInterstitial(activity: Activity, placement: String, onReward: () -> Unit, onDone: () -> Unit) {
+        showFullscreen(activity, placement, AdFormat.REWARDED_INTERSTITIAL, onReward, onDone)
+    }
+
+    private fun showFullscreen(activity: Activity, placement: String, expected: AdFormat, onReward: (() -> Unit)?, onDone: () -> Unit) {
+        val done = CompletionGuard("${expected.key}:$placement", onDone)
+        val reward = onReward?.let { CompletionGuard("reward:$placement", it) }
+        val e = engine ?: return run { done.complete("not initialised") }
+        runOnMain {
+            try {
+                val format = e.config.placements[placement]?.format
+                if (format != null && format != expected) {
+                    Logger.w("[$placement] is ${format.key}, not ${expected.key}")
+                    e.reportSkip(placement, com.roviora.adkit.rules.GateResult(SkipReason.DISABLED, "wrong format", format))
+                    done.complete("wrong format")
+                    return@runOnMain
+                }
+                // Session 1: the rules run for real, but no ad is loaded yet → at best NOT_READY.
+                val result = e.gate(placement, activity, adReady = false) // TODO(adkit): Session 2 — real cache + show
+                if (reward != null && expected == AdFormat.REWARDED &&
+                    (e.config.placements[placement]?.rewardIfUnavailable ?: true)
+                ) {
+                    reward.complete("reward_if_unavailable (${result.reason})")
+                    e.emit(AdKitEvent.Rewarded(placement))
+                }
+                done.complete(result.toString())
+            } catch (t: Throwable) {
+                Logger.e("show ${expected.key} failed", t)
+                done.complete("error")
+            }
+        }
+    }
+
+    // endregion
+
+    // region Inline formats
+
+    /** Binds a banner for [placement] into [container] for the lifetime of [lifecycleOwner]. */
+    public fun bindBanner(container: ViewGroup, lifecycleOwner: LifecycleOwner, placement: String) {
+        bindInline(container, lifecycleOwner, placement, AdFormat.BANNER)
+    }
+
+    /** Binds a native ad for [placement] into [container], using [template] unless the config names a layout. */
+    public fun bindNative(container: ViewGroup, lifecycleOwner: LifecycleOwner, placement: String, template: NativeTemplate = NativeTemplate.MEDIUM) {
+        bindInline(container, lifecycleOwner, placement, AdFormat.NATIVE)
+    }
+
+    private fun bindInline(container: ViewGroup, owner: LifecycleOwner, placement: String, format: AdFormat) {
+        val e = engine ?: return
+        runOnMain {
+            guard("bind ${format.key}") {
+                if (!e.inlineAllowed(placement, format)) {
+                    container.visibility = View.GONE
+                    return@guard
+                }
+                // TODO(adkit): Session 3 — load and attach the banner / native view.
+                Logger.d("[$placement] ${format.key} binding arrives in Session 3")
+                onDestroyed(owner) { container.removeAllViews() }
+            }
+        }
+    }
+
+    // endregion
+
+    // region Premium, app open, extras
+
+    /** Premium users see no ads. Persisted; tears down loaded ads and hides banners/natives. */
+    public fun setPremium(premium: Boolean) {
+        engine?.let { guard("setPremium") { it.setPremium(premium) } }
+    }
+
+    public val isPremium: Boolean get() = engine?.premium ?: false
+
+    /** Call before launching pickers, share sheets or billing: the next return won't show an app open ad. */
+    public fun suppressNextAppOpen() {
+        engine?.appOpenSuppressed = true
+    }
+
+    public fun placementExtra(placement: String, key: String, default: Int): Int =
+        extra(placement, key)?.let { (it as? Number)?.toInt() } ?: default
+
+    public fun placementExtra(placement: String, key: String, default: Long): Long =
+        extra(placement, key)?.let { (it as? Number)?.toLong() } ?: default
+
+    public fun placementExtra(placement: String, key: String, default: Double): Double =
+        extra(placement, key)?.let { (it as? Number)?.toDouble() } ?: default
+
+    public fun placementExtra(placement: String, key: String, default: Boolean): Boolean =
+        extra(placement, key) as? Boolean ?: default
+
+    public fun placementExtra(placement: String, key: String, default: String): String =
+        extra(placement, key) as? String ?: default
+
+    private fun extra(placement: String, key: String): Any? =
+        engine?.let { guard("placementExtra") { it.config.placements[placement]?.extras?.opt(key) } }
+
+    // endregion
+
+    // region Debug
+
+    /** Opens AdKit's debug panel (debuggable hosts, or config `debug_panel = true`). */
+    public fun openDebugPanel(activity: Activity) {
+        val e = engine ?: return
+        if (!e.isDebuggable && !e.config.debugPanel) {
+            Logger.w("openDebugPanel: not allowed in this build")
+            return
+        }
+        // TODO(adkit): Session 3 — DebugPanelActivity. Until then, the Ad Inspector.
+        openAdInspector(activity)
+    }
+
+    /** Google's Ad Inspector (needs the SDK initialised, i.e. consent given). */
+    @AdKitDebugApi
+    public fun openAdInspector(@Suppress("UNUSED_PARAMETER") activity: Activity) {
+        val e = engine ?: return
+        if (!e.sdk.isReady) {
+            Logger.w("Ad Inspector: SDK not initialised yet (consent?)")
+            return
+        }
+        guard("openAdInspector") { MobileAds.openAdInspector { error -> error?.let { Logger.w("Ad Inspector: ${it.message}") } } }
+    }
+
+    /** The resolved config with the source of each value. Null until [init]. */
+    @AdKitDebugApi
+    public val configInfo: StateFlow<AdKitConfigInfo?> = _configInfo
+
+    @AdKitDebugApi
+    public val consentInfo: StateFlow<AdKitConsentInfo?> = _consentInfo
+
+    @AdKitDebugApi
+    public fun forceFetchConfig() {
+        engine?.configManager?.forceFetch()
+    }
+
+    /** Applies a local override JSON on this device. Unparseable JSON is rejected and the config is unchanged. */
+    @AdKitDebugApi
+    public suspend fun setLocalOverride(json: String): OverrideResult {
+        val e = engine ?: return OverrideResult.Rejected("AdKit not initialised")
+        return try {
+            val parsed = e.configManager.setOverride(json)
+            if (parsed.json == null) OverrideResult.Rejected(parsed.errors.joinToString())
+            else OverrideResult.Applied(parsed.errors)
+        } catch (t: Throwable) {
+            Logger.e("setLocalOverride failed", t)
+            OverrideResult.Rejected(t.message ?: "error")
+        }
+    }
+
+    @AdKitDebugApi
+    public suspend fun clearLocalOverride() {
+        engine?.let { guard("clearLocalOverride") { it.configManager.clearOverride() } }
+    }
+
+    /** UMP debug geography for the next consent request (debuggable hosts only). */
+    @AdKitDebugApi
+    public fun setConsentDebugGeography(geography: ConsentDebugGeography) {
+        engine?.let { guard("setConsentDebugGeography") { it.setDebugGeography(geography) } }
+    }
+
+    /** Forgets consent (UMP reset). Call [gatherConsent] afterwards to see the form again. */
+    @AdKitDebugApi
+    public fun resetConsent() {
+        engine?.let { guard("resetConsent") { it.consent.reset() } }
+    }
+
+    /** Runs consent gathering now on [activity]; [onDone] fires exactly once. */
+    @AdKitDebugApi
+    public fun gatherConsent(activity: Activity, onDone: () -> Unit = {}) {
+        val done = CompletionGuard("gatherConsent", onDone)
+        val e = engine ?: return run { done.complete("not initialised") }
+        e.scope.launch {
+            try { e.gatherConsent(activity) } catch (t: Throwable) { Logger.e("gatherConsent failed", t) } finally { done.complete("done") }
+        }
+    }
+
+    /** A rules simulator over a fake clock, fed by the live config. Null before [init]. */
+    @AdKitDebugApi
+    public fun createSimulator(): AdKitSimulator? {
+        val e = engine ?: return null
+        return AdKitSimulator({ e.config }, e.appVersionCode)
+    }
+
+    // endregion
+}

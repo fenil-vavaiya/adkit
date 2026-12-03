@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adkit_loading_ad">જાહેરાત લોડ થઈ રહી છે…</string>
+    <string name="adkit_ad_badge">જાહેરાત</string>
+    <string name="adkit_debug_panel_title">AdKit ડીબગ</string>
+</resources>

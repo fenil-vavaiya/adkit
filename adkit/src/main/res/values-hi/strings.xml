@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adkit_loading_ad">विज्ञापन लोड हो रहा है…</string>
+    <string name="adkit_ad_badge">विज्ञापन</string>
+    <string name="adkit_debug_panel_title">AdKit डीबग</string>
+</resources>

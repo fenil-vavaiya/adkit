@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_placement" />
+    <Spinner android:id="@+id/placement" android:layout_width="match_parent" android:layout_height="48dp" />
+    <TextView android:id="@+id/clock" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <Button android:id="@+id/trigger" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_trigger" />
+            <Button android:id="@+id/trigger100" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_trigger_100" />
+            <Button android:id="@+id/plusMinute" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_plus_minute" />
+            <Button android:id="@+id/plusHour" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_plus_hour" />
+        </LinearLayout>
+    </HorizontalScrollView>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <Button android:id="@+id/nextDay" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_next_day" />
+            <Button android:id="@+id/newSession" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_new_session" />
+            <Button android:id="@+id/newUser" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_new_user" />
+            <Button android:id="@+id/clearLog" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sim_clear_log" />
+        </LinearLayout>
+    </HorizontalScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/premium" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/sim_premium" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/adReady" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:checked="true" android:text="@string/sim_ad_ready" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/consentOk" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:checked="true" android:text="@string/sim_consent" />
+    </LinearLayout>
+
+    <ScrollView android:id="@+id/logScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:id="@+id/log" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+    </ScrollView>
+</LinearLayout>

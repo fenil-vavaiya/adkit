@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "ads_enabled": true,
+  "test_mode": false,
+  "debug_panel": false,
+  "min_app_version_code": 0,
+  "disabled_app_version_codes": [],
+  "session_timeout_min": 30,
+  "new_user": { "grace_sessions": 1, "grace_minutes": 0 },
+  "formats": { "app_open": true, "interstitial": true, "rewarded": true, "rewarded_interstitial": true, "banner": true, "native": true },
+  "fullscreen": { "cooldown_sec": 45, "max_per_session": 6, "max_per_day": 20, "loading_overlay_ms": 0 },
+  "retry": { "base_delay_ms": 2000, "max_delay_ms": 64000, "max_attempts": 6 },
+  "analytics": { "level": "basic" },
+  "units": {
+    "interstitial_main": ["ca-app-pub-3940256099942544/1033173712"],
+    "rewarded_main": ["ca-app-pub-3940256099942544/5224354917"],
+    "rewarded_interstitial_main": ["ca-app-pub-3940256099942544/5354046379"],
+    "app_open_main": ["ca-app-pub-3940256099942544/9257395921"],
+    "banner_main": ["ca-app-pub-3940256099942544/9214589741"],
+    "native_main": ["ca-app-pub-3940256099942544/2247696110"]
+  },
+  "app_open": {
+    "enabled": true,
+    "unit": "app_open_main",
+    "on_cold_start": true,
+    "cold_start_timeout_ms": 3500,
+    "on_resume": true,
+    "min_background_sec": 30,
+    "cooldown_sec": 60,
+    "skip_after_fullscreen_sec": 30,
+    "excluded_screens": ["SplashActivity", "PurchaseActivity"]
+  },
+  "placements": {
+    "pdf_saved":     { "enabled": true, "format": "interstitial", "unit": "interstitial_main", "start_after": 1, "show_every": 3, "reset": "daily", "cooldown_sec": 0, "preload": "eager", "load_timeout_ms": 0 },
+    "unlock_export": { "enabled": true, "format": "rewarded", "unit": "rewarded_main", "preload": "lazy", "reward_if_unavailable": true },
+    "bonus":         { "enabled": true, "format": "rewarded_interstitial", "unit": "rewarded_interstitial_main", "start_after": 0, "show_every": 2, "reset": "session", "preload": "lazy" },
+    "home_banner":   { "enabled": true, "format": "banner", "unit": "banner_main", "size": "adaptive_anchored", "collapsible": "off", "reserve_space": true },
+    "files_native":  { "enabled": true, "format": "native", "unit": "native_main", "template": "medium", "pool_size": 2, "extras": { "every_n_items": 8 } }
+  }
+}

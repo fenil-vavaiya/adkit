@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/tab_config" android:icon="@android:drawable/ic_menu_preferences" android:title="@string/tab_config" />
+    <item android:id="@+id/tab_simulator" android:icon="@android:drawable/ic_menu_recent_history" android:title="@string/tab_simulator" />
+    <item android:id="@+id/tab_formats" android:icon="@android:drawable/ic_menu_gallery" android:title="@string/tab_formats" />
+    <item android:id="@+id/tab_debug" android:icon="@android:drawable/ic_menu_info_details" android:title="@string/tab_debug" />
+</menu>
