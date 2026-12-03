@@ -23,6 +23,7 @@ Kotlin, XML Views, no DI. minSdk 24.
    ```kotlin
    dependencies { implementation("com.github.fenil-vavaiya:adkit:1.0.0") }
    ```
+   This is the coordinate JitPack's build log reports for tag `1.0.0`, confirmed by a fresh app resolving it from JitPack and initialising AdKit.
    AdKit already excludes the legacy `play-services-ads` / `play-services-ads-lite` modules, as Google's Next-Gen mediation guide requires. If another library pulls them in, exclude them app-wide:
    ```kotlin
    configurations.configureEach {

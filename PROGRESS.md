@@ -6,7 +6,7 @@
 | 1 | Foundation: project, config engine, consent, rules engine, harness | ✅ done (2026-12-03) |
 | 2 | Full-screen formats: cache, waterfall, interstitial, rewarded, RI, app open, splash | ✅ done (2026-12-03) |
 | 3 | Banner, native, revenue analytics, Meta privacy/test mode, debug panel | ✅ done (2026-12-03) |
-| 4 | Harden and ship 1.0.0 (conformance, robustness, R8, docs, JitPack) | in progress (2026-12-03) |
+| 4 | Harden and ship 1.0.0 (conformance, robustness, R8, docs, JitPack) | ✅ done (2026-12-03) — **1.0.0 released** |
 
 ## Session 1 — what exists
 - Modules `:adkit` (library, published) and `:demo` (harness, never published). Version catalog, `explicitApi()`, `resourcePrefix = "adkit_"`, `consumer-rules.pro`, no test components (disabled via the AGP variant API).
@@ -115,6 +115,13 @@ Session 4 (phase 4, docs):
 58. **remote-config-template.json** has every key at its library default plus one example placement per format, and `"units": {}`: placeholder IDs pasted into Firebase would override the app's real waterfalls, so remote `units` are left for the developer to add on purpose.
 59. CHANGELOG collapsed to one line for 1.0.0 (the Session 1–3 "Unreleased" lines were never tagged).
 
+
+Session 4 (phase 5, publish):
+60. Version: `VERSION` env (JitPack sets it to the tag), else `1.0.0`. Tag `1.0.0` on `865c426`; `origin` = `https://github.com/fenil-vavaiya/adkit.git` (the remote did not exist locally; the GitHub repo was empty and public), `main` and the tag pushed.
+61. **JitPack**: build for `1.0.0` OK on the first try (JDK 21 image, `./gradlew :adkit:publishToMavenLocal -x lint`, 1 m 18 s). Artifact reported by the log: **`com.github.fenil-vavaiya:adkit:1.0.0`** (aar, module, pom, sources).
+62. **Consumer check** (throwaway project outside the repo, JitPack as the only non-Google repo, no mavenLocal): resolves, the legacy `play-services-ads` modules are absent from its runtime classpath (only `play-services-ads-identifier`), builds, and on the emulator AdKit initialises, consent resolves, `runSplash` completes, SDK COMPLETE, a test banner loads. The consumer needed its own AppCompat: AdKit's UI dependencies are `implementation`, so they don't leak into hosts' compile classpath (intended).
+63. `.idea/*` files tracked since Session 1 were left untouched (IDE noise, nothing sensitive); new `.idea` files were not added.
+
 ## Carried over
 - Simulator does not yet expose the app-open chain (`Gatekeeper.evaluateAppOpen` exists).
 - Not verified here: a run *with* a real `google-services.json` (only the no-Firebase path was run on the emulator).
@@ -150,3 +157,10 @@ Session 4 (phase 4, docs):
 - Debug panel: all sections; Reset counters (today 18/20 → 0/20); Ad Inspector opens (ad units Fill, adapters list).
 - Meta LDU + test mode applied before SDK init (logcat).
 - Build gate: BUILD SUCCESSFUL, lint 0 errors (adkit 9 / demo 6 warnings).
+
+## Verified on emulator (API 36), Session 4
+- StrictMode (demo debug): 0 AdKit main-thread disk/network violations over two cold runs with every format exercised.
+- Robustness: 200 rapid triggers; premium on mid-ad; process death with an ad up; kill switch mid-session; consent revoked and re-gathered; a whole session in airplane mode — every callback exactly once, no crash (details: decisions 47–53).
+- R8: minified, non-debuggable demo release (`test_mode` on) — every format, debug panel, no missing classes; AdKit internals obfuscated.
+- JitPack 1.0.0 consumed by a fresh app: resolves, builds, initialises, banner loads.
+- Build gate after each phase: BUILD SUCCESSFUL, lint 0 errors (adkit 9 / demo 6 warnings).
