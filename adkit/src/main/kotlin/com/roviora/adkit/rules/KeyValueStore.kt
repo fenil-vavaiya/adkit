@@ -15,7 +15,15 @@ internal interface KeyValueStore {
 
 /** SharedPreferences-backed; writes use apply() (async, never blocks the main thread on disk). */
 internal class PrefsStore(context: Context, name: String) : KeyValueStore {
-    private val prefs: SharedPreferences = context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+
+    // Lazy: opened on first use, which the engine makes happen on IO at start (CLAUDE.md rule 10).
+    private val prefs: SharedPreferences by lazy { app.getSharedPreferences(name, Context.MODE_PRIVATE) }
+
+    /** Background thread: load the file so later main-thread reads are in memory. */
+    fun warm() {
+        prefs.all
+    }
 
     override fun getLong(key: String, default: Long): Long = prefs.getLong(key, default)
     override fun putLong(key: String, value: Long) = prefs.edit { putLong(key, value) }

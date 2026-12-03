@@ -21,6 +21,7 @@ import com.roviora.adkit.util.Logger
 import com.roviora.adkit.util.guard
 import com.roviora.adkit.util.isResumedAndUsable
 import com.roviora.adkit.util.isUsable
+import com.roviora.adkit.util.mainHandler
 import com.roviora.adkit.util.runOnMain
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
@@ -181,6 +182,14 @@ internal class FullscreenPresenter(private val e: AdKitEngine) {
         }
         try {
             fmt.show(ad, activity, listener)
+            // Watchdog (rule 2): if the SDK neither shows nor fails within SHOW_WATCHDOG_MS, end
+            // here so onDone fires and the full-screen lock is freed.
+            mainHandler.postDelayed({
+                if (!shown && !ended.get()) {
+                    Logger.w("[$label] no show callback after ${SHOW_WATCHDOG_MS}ms: giving up")
+                    end(PresentOutcome.ShowFailed("no show callback"))
+                }
+            }, SHOW_WATCHDOG_MS)
         } catch (t: Throwable) {
             Logger.e("[$label] show threw", t)
             end(PresentOutcome.ShowFailed("show threw: ${t.message}"))
@@ -210,5 +219,9 @@ internal class FullscreenPresenter(private val e: AdKitEngine) {
             jobs.forEach { it.cancel() }
             owner?.lifecycle?.removeObserver(observer)
         }
+    }
+
+    private companion object {
+        const val SHOW_WATCHDOG_MS = 15_000L
     }
 }

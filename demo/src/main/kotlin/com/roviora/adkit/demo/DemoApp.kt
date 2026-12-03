@@ -1,6 +1,7 @@
 package com.roviora.adkit.demo
 
 import android.app.Application
+import android.os.StrictMode
 import com.roviora.adkit.AdKit
 import com.roviora.adkit.AdKitOptions
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +12,12 @@ import kotlinx.coroutines.launch
 class DemoApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            // CLAUDE.md rule 10 check: AdKit must not touch disk or network on the main thread.
+            // Log-only (third-party SDKs have their own violations); filter logcat for "StrictMode".
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().build())
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectActivityLeaks().penaltyLog().build())
+        }
         AdKit.init(
             this,
             AdKitOptions(

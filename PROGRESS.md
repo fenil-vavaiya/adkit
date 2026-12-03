@@ -6,6 +6,7 @@
 | 1 | Foundation: project, config engine, consent, rules engine, harness | ✅ done (2026-12-03) |
 | 2 | Full-screen formats: cache, waterfall, interstitial, rewarded, RI, app open, splash | ✅ done (2026-12-03) |
 | 3 | Banner, native, revenue analytics, Meta privacy/test mode, debug panel | ✅ done (2026-12-03) |
+| 4 | Harden and ship 1.0.0 (conformance, robustness, R8, docs, JitPack) | in progress (2026-12-03) |
 
 ## Session 1 — what exists
 - Modules `:adkit` (library, published) and `:demo` (harness, never published). Version catalog, `explicitApi()`, `resourcePrefix = "adkit_"`, `consumer-rules.pro`, no test components (disabled via the AGP variant API).
@@ -84,6 +85,13 @@ Session 3:
 40. **Single native loads, not multi-ad loads** (Google: don't use multi-ad requests with mediation).
 41. **Re-binding a container to the same placement + owner is a no-op** (keeps the shown ad on RecyclerView rebinds of the same holder); a different placement releases the old ad first.
 42. **SDK callbacks never capture a binding**: found with LeakCanary — the SDK keeps banner refresh / native event callbacks in delayed tasks after `destroy()`, which held the destroyed Activity through `BannerBinding.owner`. Callbacks are now top-level functions over (engine, placement, unit) and the load continuation is released once it fires. After the fix: 0 application leaks (a destroyed banner Activity is held briefly by the WebView's native teardown, gone on the next dump).
+
+
+Session 4 (phase 1, rule conformance):
+43. **Grep audit**: no legacy `com.google.android.gms.ads` imports; no literal text in layouts or Toasts; no hex colours outside `values/colors.xml` except the demo's stock launcher-icon vectors (demo only, not shipped; left as is); no `commit()`; no Activity stored in a field (only `WeakReference`s in ActivityTracker); every load goes through `UnitResolver.waterfall`, which returns only Google test IDs when debuggable or `test_mode`; `explicitApi()` and `resourcePrefix` enforced by the build.
+44. **StrictMode (demo debug, log-only)** found 6 main-thread disk reads, all AdKit's: opening SharedPreferences in constructors and UMP's `getConsentInformation`. Fix: every prefs file is opened lazily and warmed on `Dispatchers.IO` at `start()`; UMP is opened on IO (`ConsentManager.warm`), consent getters answer from the published state until then; SDK early-init moved after the warm-up. Result: 0 AdKit violations over two cold runs (third-party SDK violations remain, out of scope).
+45. Public entry points now all guarded (`forceFetchConfig`, `createSimulator`, `openDebugPanel` were not); `showInterstitial/Rewarded/RI` have a last-resort catch that still completes `onDone`.
+46. **Show watchdog**: if the SDK gives neither "shown" nor "failed to show" within 15 s of `show()`, AdKit ends the attempt (onDone fires, the full-screen lock is freed). A late "shown" after that is logged only.
 
 ## Carried over
 - Simulator does not yet expose the app-open chain (`Gatekeeper.evaluateAppOpen` exists).

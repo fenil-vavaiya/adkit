@@ -144,7 +144,15 @@ public object AdKit {
             CompletionGuard("${expected.key}:$placement", onDone).complete("not initialised")
             return
         }
-        runOnMain { e.presenter.show(activity, placement, expected, onReward, onDone) }
+        runOnMain {
+            // presenter.show guards itself; this is the last line of defence for rule 2.
+            try {
+                e.presenter.show(activity, placement, expected, onReward, onDone)
+            } catch (t: Throwable) {
+                Logger.e("${expected.key}($placement) failed", t)
+                CompletionGuard("${expected.key}:$placement", onDone).complete("error")
+            }
+        }
     }
 
     // endregion
@@ -260,11 +268,13 @@ public object AdKit {
     /** Opens AdKit's debug panel (debuggable hosts, or config `debug_panel = true`). */
     public fun openDebugPanel(activity: Activity) {
         val e = engine ?: return
-        if (!e.isDebuggable && !e.config.debugPanel) {
-            Logger.w("openDebugPanel: not allowed in this build")
-            return
+        guard("openDebugPanel") {
+            if (!e.isDebuggable && !e.config.debugPanel) {
+                Logger.w("openDebugPanel: not allowed in this build")
+                return@guard
+            }
+            activity.startActivity(android.content.Intent(activity, com.roviora.adkit.ui.DebugPanelActivity::class.java))
         }
-        guard("openDebugPanel") { activity.startActivity(android.content.Intent(activity, com.roviora.adkit.ui.DebugPanelActivity::class.java)) }
     }
 
     /** Google's Ad Inspector (needs the SDK initialised, i.e. consent given). */
@@ -303,7 +313,7 @@ public object AdKit {
 
     @AdKitDebugApi
     public fun forceFetchConfig() {
-        engine?.configManager?.forceFetch()
+        engine?.let { guard("forceFetchConfig") { it.configManager.forceFetch() } }
     }
 
     /** Applies a local override JSON on this device. Unparseable JSON is rejected and the config is unchanged. */
@@ -351,7 +361,7 @@ public object AdKit {
     @AdKitDebugApi
     public fun createSimulator(): AdKitSimulator? {
         val e = engine ?: return null
-        return AdKitSimulator({ e.config }, e.appVersionCode)
+        return guard("createSimulator") { AdKitSimulator({ e.config }, e.appVersionCode) }
     }
 
     // endregion

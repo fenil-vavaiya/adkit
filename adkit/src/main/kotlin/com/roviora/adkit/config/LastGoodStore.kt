@@ -5,7 +5,10 @@ import androidx.core.content.edit
 
 /** Persists the last accepted remote payload (already validated) and the local override. */
 internal class LastGoodStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("adkit_config", Context.MODE_PRIVATE)
+    private val app = context.applicationContext
+
+    // Lazy: only ever read/written from Dispatchers.IO (ConfigManager).
+    private val prefs by lazy { app.getSharedPreferences("adkit_config", Context.MODE_PRIVATE) }
 
     var lastGoodRemote: String?
         get() = prefs.getString(KEY_REMOTE, null)

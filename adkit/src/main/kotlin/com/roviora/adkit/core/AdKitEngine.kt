@@ -90,7 +90,7 @@ internal class AdKitEngine(
     val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, t -> Logger.e("AdKit coroutine failed", t) }
     )
-    private val statePrefs = app.getSharedPreferences("adkit_state", Context.MODE_PRIVATE)
+    private val statePrefs by lazy { app.getSharedPreferences("adkit_state", Context.MODE_PRIVATE) }
 
     val analytics = AdKitAnalytics(app) { config.analyticsLevel }
     val config: AdKitConfig get() = configManager.current
@@ -153,7 +153,7 @@ internal class AdKitEngine(
         sdk.state.map { it == SdkState.READY }.distinctUntilChanged(),
         _simulateNoFill,
     ) { c, p, consentOk, ready, noFill -> InlineState(c, p, consentOk, ready, noFill) }
-        .stateIn(scope, SharingStarted.Eagerly, InlineState(configManager.current, false, consent.canRequestAds, sdk.isReady, false))
+        .stateIn(scope, SharingStarted.Eagerly, InlineState(configManager.current, false, false, sdk.isReady, false))
 
     @Volatile
     private var consentGatherStarted = false
@@ -163,10 +163,15 @@ internal class AdKitEngine(
         Logger.i("AdKit init: debuggable=$isDebuggable versionCode=$appVersionCode")
         app.registerActivityLifecycleCallbacks(activities)
         scope.launch(Dispatchers.IO) {
-            // Warm prefs and start the session off the main thread.
+            // Every file AdKit reads is opened here, off the main thread (CLAUDE.md rule 10): later
+            // main-thread reads hit SharedPreferences' in-memory copy.
+            rulesStore.warm()
             _premium.value = statePrefs.getBoolean(KEY_PREMIUM, false)
             sessions.onProcessStart()
             Logger.d("Session ${sessions.sessionNumber} started")
+            consent.warm()
+            // Consent may already allow ads from the previous launch (UMP caches it): init the SDK early.
+            withContext(Dispatchers.Main) { sdk.initializeIfAllowed(consent.canRequestAds) }
         }
         guard("process lifecycle observer") {
             ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -188,8 +193,6 @@ internal class AdKitEngine(
             })
         }
         configManager.start()
-        // Consent may already allow ads from the previous launch (UMP caches it): init the SDK early.
-        sdk.initializeIfAllowed(consent.canRequestAds)
         activities.onResumed = { appOpen.onActivityResumed(it) }
         activities.onFirstResumed { activity ->
             if (!consentGatherStarted) scope.launch { gatherConsent(activity) }
