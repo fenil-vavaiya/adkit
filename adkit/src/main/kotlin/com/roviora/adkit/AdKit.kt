@@ -115,7 +115,8 @@ public object AdKit {
     }
 
     /** True when a rewarded ad for [placement] is loaded and can be shown now. */
-    public fun isRewardedReady(placement: String): Boolean = false // TODO(adkit): Session 2
+    public fun isRewardedReady(placement: String): Boolean =
+        engine?.let { guard("isRewardedReady") { it.isRewardedReady(placement) } } ?: false
 
     /**
      * Shows a rewarded ad the user chose to watch. [onReward] fires at most once — also when no ad
@@ -130,32 +131,15 @@ public object AdKit {
     }
 
     private fun showFullscreen(activity: Activity, placement: String, expected: AdFormat, onReward: (() -> Unit)?, onDone: () -> Unit) {
-        val done = CompletionGuard("${expected.key}:$placement", onDone)
-        val reward = onReward?.let { CompletionGuard("reward:$placement", it) }
-        val e = engine ?: return run { done.complete("not initialised") }
-        runOnMain {
-            try {
-                val format = e.config.placements[placement]?.format
-                if (format != null && format != expected) {
-                    Logger.w("[$placement] is ${format.key}, not ${expected.key}")
-                    e.reportSkip(placement, com.roviora.adkit.rules.GateResult(SkipReason.DISABLED, "wrong format", format))
-                    done.complete("wrong format")
-                    return@runOnMain
-                }
-                // Session 1: the rules run for real, but no ad is loaded yet → at best NOT_READY.
-                val result = e.gate(placement, activity, adReady = false) // TODO(adkit): Session 2 — real cache + show
-                if (reward != null && expected == AdFormat.REWARDED &&
-                    (e.config.placements[placement]?.rewardIfUnavailable ?: true)
-                ) {
-                    reward.complete("reward_if_unavailable (${result.reason})")
-                    e.emit(AdKitEvent.Rewarded(placement))
-                }
-                done.complete(result.toString())
-            } catch (t: Throwable) {
-                Logger.e("show ${expected.key} failed", t)
-                done.complete("error")
-            }
+        val e = engine
+        if (e == null) {
+            Logger.w("${expected.key}($placement) before init")
+            // Not initialised: nothing can show; rewarded users still get their reward.
+            if (expected == AdFormat.REWARDED) onReward?.let { CompletionGuard("reward:$placement", it).complete("not initialised") }
+            CompletionGuard("${expected.key}:$placement", onDone).complete("not initialised")
+            return
         }
+        runOnMain { e.presenter.show(activity, placement, expected, onReward, onDone) }
     }
 
     // endregion
@@ -200,7 +184,7 @@ public object AdKit {
 
     /** Call before launching pickers, share sheets or billing: the next return won't show an app open ad. */
     public fun suppressNextAppOpen() {
-        engine?.appOpenSuppressed = true
+        engine?.let { e -> runOnMain { guard("suppressNextAppOpen") { e.appOpen.suppressNextAppOpen() } } }
     }
 
     public fun placementExtra(placement: String, key: String, default: Int): Int =
@@ -245,6 +229,22 @@ public object AdKit {
             return
         }
         guard("openAdInspector") { MobileAds.openAdInspector { error -> error?.let { Logger.w("Ad Inspector: ${it.message}") } } }
+    }
+
+    /** Live state of every unit-key cache (empty / loading / ready / expired…). */
+    @AdKitDebugApi
+    public fun unitCacheInfo(): List<UnitCacheInfo> = engine?.let { guard("unitCacheInfo") { it.unitCacheInfo() } } ?: emptyList()
+
+    /** Debug: request an invalid ad unit ID for every load, to exercise no-fill handling. */
+    @AdKitDebugApi
+    public fun setSimulateNoFill(enabled: Boolean) {
+        engine?.let { e -> runOnMain { guard("setSimulateNoFill") { e.applySimulateNoFill(enabled) } } }
+    }
+
+    /** Debug: max age for every loaded ad, in seconds (null = CONFIG.md §5: app open 4 h, others 1 h). */
+    @AdKitDebugApi
+    public fun setDebugExpirySeconds(seconds: Long?) {
+        engine?.let { e -> runOnMain { guard("setDebugExpirySeconds") { e.setDebugExpiry(seconds?.times(1000)) } } }
     }
 
     /** The resolved config with the source of each value. Null until [init]. */

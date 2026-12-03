@@ -61,8 +61,10 @@ AdKit.events // SharedFlow<AdKitEvent>
 
 Every completion callback fires exactly once, whether the ad shows or not. AdKit never throws into the host.
 
+Full-screen formats (interstitial, rewarded, rewarded interstitial, app open) are preloaded per unit key through the waterfall you pass in `units` (first ID first), with backoff on failure and expiry (app open 4 h, others 1 h). If a placement triggers while its ad is still loading, AdKit shows a "Loading ad…" overlay for up to `load_timeout_ms`, then skips. App open shows on returns after `min_background_sec` and never over another full-screen ad, on an excluded screen, or after `suppressNextAppOpen()` (call it just before launching a picker, share sheet or billing flow).
+
 APIs marked `@AdKitDebugApi` (config inspection, local override, simulator) are for the demo harness and debug tools and may change in any minor version.
 
 ## Demo harness
 
-`:demo` is the test bench: **Config** (resolved config with the source of each value, force fetch, local override), **Simulator** (the rules engine on a fake clock), **Formats**, **Debug**.
+`:demo` is the test bench: **Config** (resolved config with the source of each value, force fetch, local override), **Simulator** (the rules engine on a fake clock), **Formats** (real Google test ads per placement, live unit-cache state, simulate no fill, 30 s expiry, photo-picker and excluded-screen app-open checks, splash demo; every callback is counted and logged to logcat tag `AdKitDemo`), **Debug**.

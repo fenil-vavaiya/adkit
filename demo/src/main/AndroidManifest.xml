@@ -29,6 +29,12 @@
             android:name=".MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ExcludedDemoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ShowThenFinishActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

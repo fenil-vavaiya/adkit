@@ -73,7 +73,8 @@ internal class ConsentManager(
         try {
             val ci = info ?: return
             val updated = withTimeoutOrNull(infoTimeoutMs) { requestUpdate(ci, activity) } ?: false.also {
-                if (lastError == null) lastError = "consent info update timed out after ${infoTimeoutMs}ms"
+                lastError = "consent info update timed out after ${infoTimeoutMs}ms (still listening)"
+                Logger.w(lastError!!)
             }
             if (updated && activity.isUsable()) {
                 loadAndShowIfRequired(activity)
@@ -142,11 +143,21 @@ internal class ConsentManager(
             ci.requestConsentInfoUpdate(
                 activity,
                 params,
-                { if (cont.isActive) cont.resume(true) },
+                {
+                    if (cont.isActive) {
+                        cont.resume(true)
+                    } else {
+                        // Answer arrived after the splash budget: still publish it so the SDK can
+                        // start this launch. A required form waits for the next gather.
+                        Logger.i("Consent info arrived late: canRequestAds=$canRequestAds")
+                        lastError = null
+                        publish()
+                    }
+                },
                 { error ->
                     lastError = "consent info update: ${error.message}"
                     Logger.w(lastError!!)
-                    if (cont.isActive) cont.resume(false)
+                    if (cont.isActive) cont.resume(false) else publish()
                 },
             )
         }

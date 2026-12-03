@@ -3,6 +3,10 @@ package com.roviora.adkit.demo
 import android.app.Application
 import com.roviora.adkit.AdKit
 import com.roviora.adkit.AdKitOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class DemoApp : Application() {
     override fun onCreate() {
@@ -22,5 +26,9 @@ class DemoApp : Application() {
                 logging = BuildConfig.DEBUG,
             ),
         )
+        // Collect events for the whole process, so nothing is missed while a screen is gone.
+        CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
+            AdKit.events.collect { DemoLog.add("event $it") }
+        }
     }
 }

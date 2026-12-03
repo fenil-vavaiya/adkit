@@ -48,6 +48,7 @@ class ConfigFragment : Fragment() {
         }
         binding.presetCounter.setOnClickListener { binding.overrideJson.setText(Presets.counter("daily")) }
         binding.presetAfterShow.setOnClickListener { binding.overrideJson.setText(Presets.counter("after_show")) }
+        binding.presetFormats.setOnClickListener { binding.overrideJson.setText(Presets.FORMATS) }
         binding.presetBroken.setOnClickListener { binding.overrideJson.setText(Presets.BROKEN) }
 
         collectWhileStarted(AdKit.configInfo) { info ->
@@ -109,6 +110,20 @@ object Presets {
           "fullscreen": { "cooldown_sec": 0 },
           "placements": {
             "pdf_saved": { "start_after": 1, "show_every": 3, "reset": "$reset", "cooldown_sec": 0 }
+          }
+        }
+    """.trimIndent()
+
+    /** Session 2 format checks: every trigger eligible, short app-open background, waits + overlay. */
+    val FORMATS: String = """
+        {
+          "new_user": { "grace_sessions": 0, "grace_minutes": 0 },
+          "fullscreen": { "cooldown_sec": 0, "max_per_session": 50, "max_per_day": 100, "loading_overlay_ms": 600 },
+          "app_open": { "min_background_sec": 10, "cooldown_sec": 0, "skip_after_fullscreen_sec": 10, "cold_start_timeout_ms": 8000 },
+          "placements": {
+            "pdf_saved": { "start_after": 0, "show_every": 1, "reset": "session", "load_timeout_ms": 5000 },
+            "unlock_export": { "load_timeout_ms": 5000 },
+            "bonus": { "start_after": 0, "show_every": 1 }
           }
         }
     """.trimIndent()

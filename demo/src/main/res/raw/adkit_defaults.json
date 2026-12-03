@@ -28,7 +28,7 @@
     "min_background_sec": 30,
     "cooldown_sec": 60,
     "skip_after_fullscreen_sec": 30,
-    "excluded_screens": ["SplashActivity", "PurchaseActivity"]
+    "excluded_screens": ["SplashActivity", "PurchaseActivity", "ExcludedDemoActivity"]
   },
   "placements": {
     "pdf_saved":     { "enabled": true, "format": "interstitial", "unit": "interstitial_main", "start_after": 1, "show_every": 3, "reset": "daily", "cooldown_sec": 0, "preload": "eager", "load_timeout_ms": 0 },

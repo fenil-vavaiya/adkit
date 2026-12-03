@@ -46,6 +46,7 @@
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
                 <Button android:id="@+id/presetCounter" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_counter" />
                 <Button android:id="@+id/presetAfterShow" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_after_show" />
+                <Button android:id="@+id/presetFormats" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_formats" />
                 <Button android:id="@+id/presetBroken" style="@style/Widget.AdKitDemo.Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/config_preset_broken" />
             </LinearLayout>
         </HorizontalScrollView>

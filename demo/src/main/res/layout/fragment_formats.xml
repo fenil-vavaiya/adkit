@@ -6,11 +6,37 @@
     android:padding="12dp">
 
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_note" />
-    <Button android:id="@+id/interstitial" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_interstitial" />
-    <Button android:id="@+id/rewarded" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_rewarded" />
-    <Button android:id="@+id/rewardedInterstitial" style="@style/Widget.AdKitDemo.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/formats_rewarded_interstitial" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/formats_events" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <TextView android:id="@+id/events" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/interstitial" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_interstitial" />
+        <Button android:id="@+id/rewarded" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_rewarded" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/rewardedInterstitial" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_rewarded_interstitial" />
+        <Button android:id="@+id/suppress" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_suppress" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/pickSuppressed" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_pick_suppressed" />
+        <Button android:id="@+id/pickPlain" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_pick_plain" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/splashDemo" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_splash_demo" />
+        <Button android:id="@+id/excluded" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_excluded" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/showThenFinish" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_show_then_finish" />
+        <Button android:id="@+id/clearLog" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_clear" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/noFill" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_no_fill" />
+        <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/shortExpiry" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_short_expiry" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/rewardedReady" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/formats_cache" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+    <TextView android:id="@+id/cache" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/formats_log" android:textAppearance="@style/TextAppearance.AdKitDemo.Section" />
+    <ScrollView android:id="@+id/logScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <TextView android:id="@+id/log" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.AdKitDemo.Mono" />
     </ScrollView>
 </LinearLayout>

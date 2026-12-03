@@ -48,12 +48,28 @@
     <string name="sim_clear_log">Clear log</string>
     <string name="sim_no_placements">No full-screen placements in the config.</string>
 
+    <string name="config_preset_formats">Preset: formats</string>
+
     <!-- Formats tab -->
-    <string name="formats_note">Real ad loading arrives in Sessions 2–3. These buttons run the real API and Gatekeeper (on the real clock and counters); results stream from AdKit.events below.</string>
-    <string name="formats_interstitial">showInterstitial(pdf_saved)</string>
-    <string name="formats_rewarded">showRewarded(unlock_export)</string>
-    <string name="formats_rewarded_interstitial">showRewardedInterstitial(bonus)</string>
-    <string name="formats_events">AdKit.events</string>
+    <string name="formats_note">Real Google test ads. Tip: Config → Preset: formats → Apply first (no grace, every trigger eligible, 10 s app-open break, 5 s load wait).</string>
+    <string name="formats_interstitial">Interstitial · pdf_saved</string>
+    <string name="formats_rewarded">Rewarded · unlock_export</string>
+    <string name="formats_rewarded_interstitial">Rewarded interstitial · bonus</string>
+    <string name="formats_rewarded_ready">isRewardedReady(unlock_export) = %1$s</string>
+    <string name="formats_no_fill">Simulate no fill</string>
+    <string name="formats_short_expiry">Short expiry (30 s)</string>
+    <string name="formats_suppress">suppressNextAppOpen()</string>
+    <string name="formats_pick_suppressed">Photo picker (suppressed)</string>
+    <string name="formats_pick_plain">Photo picker (not suppressed)</string>
+    <string name="formats_splash_demo">Splash demo (runSplash)</string>
+    <string name="formats_excluded">Open excluded screen</string>
+    <string name="formats_show_then_finish">Show, then finish Activity</string>
+    <string name="formats_clear">Clear log</string>
+    <string name="formats_cache">Unit caches</string>
+    <string name="formats_log">Calls &amp; AdKit.events</string>
+    <string name="formats_cache_empty">(no unit cache yet)</string>
+    <string name="excluded_text">ExcludedDemoActivity is in app_open.excluded_screens: go Home for more than min_background_sec and come back here; no app open ad should appear.</string>
+    <string name="show_finish_text">This screen calls showInterstitial and finishes itself at once.</string>
 
     <!-- Debug tab -->
     <string name="debug_open_panel">Open AdKit debug panel</string>

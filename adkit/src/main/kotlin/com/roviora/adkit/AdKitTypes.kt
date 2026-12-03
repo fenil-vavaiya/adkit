@@ -36,10 +36,18 @@ public sealed class AdKitEvent {
     public data class ConfigError(val reason: String) : AdKitEvent()
     public data class ConsentUpdated(val canRequestAds: Boolean, val privacyOptionsRequired: Boolean) : AdKitEvent()
     public data class SdkInitialized(val adapters: Map<String, String>) : AdKitEvent()
+    public data class LoadStarted(val unit: String, val format: AdFormat, val attempt: Int) : AdKitEvent()
+    /** [waterfallIndex] = position of the ad unit ID that filled (0 = highest floor). */
+    public data class Loaded(val unit: String, val format: AdFormat, val waterfallIndex: Int, val latencyMs: Long) : AdKitEvent()
+    public data class LoadFailed(val unit: String, val format: AdFormat, val error: String, val attempt: Int, val retryInMs: Long?) : AdKitEvent()
+    public data class Expired(val unit: String, val format: AdFormat) : AdKitEvent()
     public data class Skipped(val placement: String, val format: AdFormat?, val reason: SkipReason) : AdKitEvent()
     public data class Shown(val placement: String, val format: AdFormat) : AdKitEvent()
+    public data class ShowFailed(val placement: String, val format: AdFormat, val error: String) : AdKitEvent()
+    public data class Clicked(val placement: String, val format: AdFormat) : AdKitEvent()
     public data class Dismissed(val placement: String, val format: AdFormat) : AdKitEvent()
-    public data class Rewarded(val placement: String) : AdKitEvent()
+    /** The user earned the reward — or [granted] = true when no ad could show and `reward_if_unavailable` applied. */
+    public data class Rewarded(val placement: String, val granted: Boolean = false) : AdKitEvent()
     public data class PremiumChanged(val premium: Boolean) : AdKitEvent()
 }
 
@@ -94,5 +102,20 @@ public data class AdKitConsentInfo(
     val debugGeography: ConsentDebugGeography,
     val sdkState: String,
     val testAds: Boolean,
+    val lastError: String?,
+)
+
+/** Live state of one unit-key cache, for the harness. */
+@AdKitDebugApi
+public data class UnitCacheInfo(
+    val unit: String,
+    val format: AdFormat,
+    /** EMPTY · LOADING · READY · EXPIRED · BACKOFF (waiting to retry) · FAILED (retries exhausted) · BLOCKED (loading not allowed now). */
+    val state: String,
+    val ageMs: Long?,
+    val waterfallIndex: Int?,
+    val adUnitId: String?,
+    val attempt: Int,
+    val retryInMs: Long?,
     val lastError: String?,
 )

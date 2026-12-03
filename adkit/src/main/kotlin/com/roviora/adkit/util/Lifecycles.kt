@@ -50,6 +50,9 @@ internal class ActivityTracker : Application.ActivityLifecycleCallbacks {
     private var resumed: WeakReference<Activity>? = null
     private val firstResumeListeners = mutableListOf<(Activity) -> Unit>()
 
+    /** Called on every Activity resume (main thread). */
+    var onResumed: ((Activity) -> Unit)? = null
+
     val currentResumed: Activity? get() = resumed?.get()?.takeIf { it.isUsable() }
 
     /** Runs [block] with the first Activity that resumes (now, if one already is). Main thread. */
@@ -64,6 +67,13 @@ internal class ActivityTracker : Application.ActivityLifecycleCallbacks {
             val pending = firstResumeListeners.toList()
             firstResumeListeners.clear()
             pending.forEach { guard("first-resume listener") { it(activity) } }
+        }
+        // onActivityResumed runs before the Activity's Lifecycle reaches RESUMED: hand over after
+        // this resume completes, so "is the Activity resumed?" checks see the truth.
+        val ref = WeakReference(activity)
+        mainHandler.post {
+            val a = ref.get() ?: return@post
+            if (resumed?.get() === a) onResumed?.let { guard("resume listener") { it(a) } }
         }
     }
 
