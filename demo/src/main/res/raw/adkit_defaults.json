@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "ads_enabled": true,
-  "test_mode": false,
-  "debug_panel": false,
+  "test_mode": true,
+  "debug_panel": true,
   "min_app_version_code": 0,
   "disabled_app_version_codes": [],
   "session_timeout_min": 30,

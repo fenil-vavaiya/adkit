@@ -23,9 +23,12 @@ android {
 
     buildTypes {
         release {
+            // R8 check (Session 4): only AdKit's consumer-rules.pro protects the library; the demo
+            // adds no keep rules of its own. Signed with the debug key so it installs locally.
             optimization {
-                enable = false
+                enable = true
             }
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     buildFeatures {

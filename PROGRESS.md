@@ -103,6 +103,12 @@ Session 4 (phase 2, robustness — all on the API 36 emulator):
 52. **Airplane mode for a whole session**: splash completes in 6 s (bounded), every call completes once, units back off 2→4→8→16→32 s and stop after `max_attempts`; banners stop after 6 failures and stay collapsed. **Bug fixed**: `setSimulateNoFill` with an unchanged value reset all backoffs (the Banner screen's switch did that on open); now a no-op. Recovery after the network returns happens on the next trigger / screen / session (no connectivity listener: decided against a new permission and code path for 1.0).
 53. **No Firebase**: the demo has no `google-services.json`; every run of Sessions 1–4 is that host. Minify: phase 3.
 
+
+Session 4 (phase 3, R8):
+54. **`:demo` release = R8 on (`optimization.enable = true`), no app-side keep rules**, signed with the debug key for local installs. The demo's defaults now set `test_mode: true` and `debug_panel: true` so its non-debuggable release build still requests only Google test units (rule 5) and keeps the debug panel; this also exercised the `test_mode` path for the first time.
+55. **Consumer rules narrowed**: the old `-keep public class com.roviora.adkit.** { public *; }` kept every class, because Kotlin `internal` is public in bytecode, so nothing of AdKit was shrunk. Now only the public package `com.roviora.adkit.*` is kept (all public types live there, rule 11); internals are renamed (e.g. `AdKitEngine → r5`). AdKitBannerView (XML) and DebugPanelActivity (manifest) are kept by AAPT's generated rules; the Meta adapter keep stays.
+56. Verified on the minified release: cold-start splash, interstitial, rewarded (onReward), rewarded interstitial, app open on return, all banner sizes + collapsible, both native templates + list (validator: no issues), debug panel. Impression and Paid events for every inline placement. No ClassNotFound / NoSuchMethod. Meta adapter class names survive R8 (mapping.txt).
+
 ## Carried over
 - Simulator does not yet expose the app-open chain (`Gatekeeper.evaluateAppOpen` exists).
 - Not verified here: a run *with* a real `google-services.json` (only the no-Firebase path was run on the emulator).
