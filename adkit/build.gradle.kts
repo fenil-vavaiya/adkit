@@ -3,8 +3,8 @@ plugins {
     `maven-publish`
 }
 
-// JitPack exports the git tag as VERSION; local builds publish a snapshot.
-val adkitVersion: String = providers.environmentVariable("VERSION").orElse("1.0.0-SNAPSHOT").get()
+// JitPack exports the git tag as VERSION; local builds publish the current release version.
+val adkitVersion: String = providers.environmentVariable("VERSION").orElse("1.0.0").get()
 group = "com.github.fenil-vavaiya"
 version = adkitVersion
 
