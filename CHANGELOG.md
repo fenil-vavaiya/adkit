@@ -1,5 +1,3 @@
 # Changelog
 
-- **Unreleased** — Session 3: banners (adaptive / 320×50 / MREC, collapsible, reserve space, AdKitBannerView), natives (small/medium templates, custom layouts, pools, AdKitNativeList), Firebase analytics + ad_impression revenue, Meta LDU/test mode, debug panel.
-- **Unreleased** — Session 2 full-screen formats: unit cache + waterfall (backoff, expiry), interstitial, rewarded, rewarded interstitial, app open (resume + cold start in runSplash), loading overlay, premium teardown.
-- **Unreleased** — Session 1 foundation: config engine (defaults → remote → override), UMP consent, Next-Gen SDK init, rules engine (Gatekeeper), public API shape, demo harness.
+- **1.0.0** — first release: config engine (library defaults → app defaults → Remote Config → local override, real-time), UMP consent, rules engine (grace, counters, cooldowns, caps), interstitial / rewarded / rewarded interstitial / app open with waterfalls, backoff and expiry, banners (adaptive, 320×50, MREC, collapsible, AdKitBannerView), natives (templates, custom layouts, pools, AdKitNativeList), Firebase analytics with ad_impression revenue, Meta Audience Network bidding (LDU, test mode), debug panel, consumer R8 rules.

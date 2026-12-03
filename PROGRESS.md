@@ -109,6 +109,12 @@ Session 4 (phase 3, R8):
 55. **Consumer rules narrowed**: the old `-keep public class com.roviora.adkit.** { public *; }` kept every class, because Kotlin `internal` is public in bytecode, so nothing of AdKit was shrunk. Now only the public package `com.roviora.adkit.*` is kept (all public types live there, rule 11); internals are renamed (e.g. `AdKitEngine → r5`). AdKitBannerView (XML) and DebugPanelActivity (manifest) are kept by AAPT's generated rules; the Meta adapter keep stays.
 56. Verified on the minified release: cold-start splash, interstitial, rewarded (onReward), rewarded interstitial, app open on return, all banner sizes + collapsible, both native templates + list (validator: no issues), debug panel. Impression and Paid events for every inline placement. No ClassNotFound / NoSuchMethod. Meta adapter class names survive R8 (mapping.txt).
 
+
+Session 4 (phase 4, docs):
+57. **CONFIG.md now matches the code**: a "Range" column from the validator; the exact gate order (rewarded skips steps 5–8; format mismatch → DISABLED; wait outcomes; 15 s watchdog); the app-open chain as coded; native `template` absent = the code's template (`bindNative` MEDIUM, `AdKitNativeList` SMALL), not "medium"; `load_timeout_ms` also valid for rewarded; `loading_overlay_ms` covers rewarded interstitial too; native expiry 1 h; analytics params as sent.
+58. **remote-config-template.json** has every key at its library default plus one example placement per format, and `"units": {}`: placeholder IDs pasted into Firebase would override the app's real waterfalls, so remote `units` are left for the developer to add on purpose.
+59. CHANGELOG collapsed to one line for 1.0.0 (the Session 1–3 "Unreleased" lines were never tagged).
+
 ## Carried over
 - Simulator does not yet expose the app-open chain (`Gatekeeper.evaluateAppOpen` exists).
 - Not verified here: a run *with* a real `google-services.json` (only the no-Firebase path was run on the emulator).
