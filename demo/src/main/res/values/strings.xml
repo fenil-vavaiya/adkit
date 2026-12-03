@@ -67,6 +67,8 @@
     <string name="formats_clear">Clear log</string>
     <string name="formats_banner_screen">Banner screen</string>
     <string name="formats_native_screen">Native screen</string>
+    <string name="formats_rapid">Interstitial ×200 (rapid)</string>
+    <string name="formats_premium_mid_ad">Show, premium on after 4 s</string>
     <string name="banner_title">Banners</string>
     <string name="banner_note">Test banners for each size. Gaps must never stay empty: on no fill, ads off or premium each slot collapses. Toggle Simulate no fill / premium below.</string>
     <string name="banner_adaptive">home_banner · adaptive_anchored (AdKitBannerView in XML)</string>

@@ -32,6 +32,10 @@
         <Button android:id="@+id/nativeScreen" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_native_screen" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <Button android:id="@+id/rapid" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_rapid" />
+        <Button android:id="@+id/premiumMidAd" style="@style/Widget.AdKitDemo.GridButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_premium_mid_ad" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/noFill" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_no_fill" />
         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/shortExpiry" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/formats_short_expiry" />
     </LinearLayout>

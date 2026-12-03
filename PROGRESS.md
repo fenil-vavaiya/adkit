@@ -93,6 +93,16 @@ Session 4 (phase 1, rule conformance):
 45. Public entry points now all guarded (`forceFetchConfig`, `createSimulator`, `openDebugPanel` were not); `showInterstitial/Rewarded/RI` have a last-resort catch that still completes `onDone`.
 46. **Show watchdog**: if the SDK gives neither "shown" nor "failed to show" within 15 s of `show()`, AdKit ends the attempt (onDone fires, the full-screen lock is freed). A late "shown" after that is logged only.
 
+
+Session 4 (phase 2, robustness — all on the API 36 emulator):
+47. **200 rapid interstitial triggers** in one frame (demo "Interstitial ×200"): 1 shown, 199 `onDone` exactly once (SKIP COUNTER/BUSY/NOT_READY), 0 duplicates, the shown one's `onDone` after close. No crash.
+48. **Premium on while an interstitial is on screen** (demo "Show, premium on after 4 s"): the ad stays until the user closes it (taking it down mid-impression would be worse for the user and policy), `onDone` once at close, cache cleared, home banner hidden, nothing reloaded after the close.
+49. **Process death with an ad on screen** (Home, `am kill`, relaunch): Android re-creates the SDK's AdActivity in the new process; it finishes itself and the app lands on MainActivity. No crash; AdKit starts clean (lock and callbacks are per process).
+50. **Config change mid-session** (override `ads_enabled:false` then reset): banner hidden + cache cleared immediately, triggers SKIP(DISABLED) with `onDone` once (rewarded grants via `reward_if_unavailable`); reset → banner and units reload; counters keep counting.
+51. **Consent revoked** (UMP reset): cache cleared, triggers SKIP(CONSENT). **Bug fixed**: a banner already on screen was kept in the "waiting for consent" state, and its auto-refresh would keep requesting ads; it is now destroyed and the container collapsed. Re-gathering consent reloads it.
+52. **Airplane mode for a whole session**: splash completes in 6 s (bounded), every call completes once, units back off 2→4→8→16→32 s and stop after `max_attempts`; banners stop after 6 failures and stay collapsed. **Bug fixed**: `setSimulateNoFill` with an unchanged value reset all backoffs (the Banner screen's switch did that on open); now a no-op. Recovery after the network returns happens on the next trigger / screen / session (no connectivity listener: decided against a new permission and code path for 1.0).
+53. **No Firebase**: the demo has no `google-services.json`; every run of Sessions 1–4 is that host. Minify: phase 3.
+
 ## Carried over
 - Simulator does not yet expose the app-open chain (`Gatekeeper.evaluateAppOpen` exists).
 - Not verified here: a run *with* a real `google-services.json` (only the no-Firebase path was run on the emulator).

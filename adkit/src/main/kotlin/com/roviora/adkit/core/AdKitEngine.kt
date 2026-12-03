@@ -413,6 +413,7 @@ internal class AdKitEngine(
     }
 
     fun applySimulateNoFill(on: Boolean) {
+        if (_simulateNoFill.value == on) return // unchanged: don't discard ads or cut backoffs short
         _simulateNoFill.value = on
         cache.discardAll()
         cache.resetRetries(cancelBackoff = true)

@@ -102,7 +102,13 @@ internal class BannerBinding(
                 // Consent / SDK pending: keep the space if asked to, but don't request yet.
                 state = "WAITING"
                 lastError = block.reason
-                if (p.reserveSpace && adView == null) reserve(sizeFor(p))
+                if (adView != null || loadJob != null) {
+                    // Consent was withdrawn under a live banner: destroy it (its auto-refresh would
+                    // keep requesting ads) and collapse rather than leave an empty box.
+                    Logger.d("[$placement] banner removed: ${block.reason}")
+                    teardown()
+                    collapse()
+                } else if (p.reserveSpace) reserve(sizeFor(p))
             }
             else -> {
                 val sig = "${p.unit}|${p.size}|${p.collapsible}|${st.simulateNoFill}|${e.bannerWaterfall(p.unit!!, p.size != BannerSize.ADAPTIVE_ANCHORED)}"

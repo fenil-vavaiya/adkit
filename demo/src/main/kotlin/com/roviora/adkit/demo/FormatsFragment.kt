@@ -2,6 +2,8 @@ package com.roviora.adkit.demo
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -66,6 +68,12 @@ class FormatsFragment : Fragment() {
         binding.clearLog.setOnClickListener { DemoLog.clear() }
         binding.bannerScreen.setOnClickListener { startActivity(Intent(requireContext(), BannerDemoActivity::class.java)) }
         binding.nativeScreen.setOnClickListener { startActivity(Intent(requireContext(), NativeDemoActivity::class.java)) }
+        binding.rapid.setOnClickListener { rapidTriggers(200) }
+        binding.premiumMidAd.setOnClickListener {
+            // Robustness: premium turns on while the interstitial is on screen.
+            AdKit.showInterstitial(requireActivity(), "pdf_saved", DemoLog.counted("premiumMidAd(pdf_saved)", "onDone"))
+            Handler(Looper.getMainLooper()).postDelayed({ AdKit.setPremium(true); DemoLog.add("setPremium(true) while the ad is up") }, 4000)
+        }
         binding.noFill.setOnCheckedChangeListener { _, on -> AdKit.setSimulateNoFill(on); DemoLog.add("simulate no fill = $on") }
         binding.shortExpiry.setOnCheckedChangeListener { _, on -> AdKit.setDebugExpirySeconds(if (on) 30 else null); DemoLog.add("short expiry = $on") }
 
@@ -81,6 +89,20 @@ class FormatsFragment : Fragment() {
                 }
             }
         }
+    }
+
+    /** Fires [n] interstitial triggers in one frame; each onDone must fire exactly once. */
+    private fun rapidTriggers(n: Int) {
+        val fired = IntArray(n)
+        val activity = requireActivity()
+        repeat(n) { i -> AdKit.showInterstitial(activity, "pdf_saved") { fired[i]++ } }
+        DemoLog.add("rapid: $n triggers sent")
+        Handler(Looper.getMainLooper()).postDelayed({
+            val once = fired.count { it == 1 }
+            val dup = fired.count { it > 1 }
+            val missing = fired.count { it == 0 }
+            DemoLog.add("rapid: onDone once=$once duplicates=$dup pending=$missing (pending = the one shown ad, until closed)")
+        }, 3000)
     }
 
     private fun renderCache(units: List<UnitCacheInfo>) {
