@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Native template colours. Set any of these in the host theme to restyle AdKit's templates.
+      Unset → the theme's Material colours (colorSurface, colorOnSurface, colorPrimary, colorOnPrimary)
+      → platform colours → AdKit's fallbacks (@color/adkit_native_*).
+    -->
+    <attr name="adkit_nativeBackground" format="color" />
+    <attr name="adkit_nativeTextPrimary" format="color" />
+    <attr name="adkit_nativeTextSecondary" format="color" />
+    <attr name="adkit_nativeCtaBackground" format="color" />
+    <attr name="adkit_nativeCtaText" format="color" />
+    <attr name="adkit_nativeBadgeBackground" format="color" />
+    <attr name="adkit_nativeBadgeText" format="color" />
+
+    <declare-styleable name="adkit_BannerView">
+        <!-- The banner placement name from the config, e.g. "home_banner". -->
+        <attr name="adkit_placement" format="string" />
+    </declare-styleable>
+</resources>

@@ -56,7 +56,8 @@ internal data class PlacementConfig(
     val collapsible: Collapsible = Collapsible.OFF,
     val reserveSpace: Boolean = true,
     // native
-    val template: String = "medium",
+    /** small · medium · a name from AdKitOptions.nativeLayouts; null = the template the code passes. */
+    val template: String? = null,
     val poolSize: Int = 1,
 )
 
@@ -197,7 +198,7 @@ internal data class AdKitConfig(
                 size = BannerSize.entries.firstOrNull { it.key == o.optString("size") } ?: d.size,
                 collapsible = Collapsible.entries.firstOrNull { it.key == o.optString("collapsible") } ?: d.collapsible,
                 reserveSpace = o.optBoolean("reserve_space", d.reserveSpace),
-                template = o.optString("template").ifBlank { d.template },
+                template = o.optString("template").ifBlank { null } ?: d.template,
                 poolSize = o.optInt("pool_size", d.poolSize),
             )
         }
@@ -228,7 +229,7 @@ internal fun PlacementConfig.toJson(): JSONObject = JSONObject().apply {
             put("reserve_space", reserveSpace)
         }
         AdFormat.NATIVE -> {
-            put("template", template)
+            template?.let { put("template", it) }
             put("pool_size", poolSize)
         }
         AdFormat.APP_OPEN, null -> Unit

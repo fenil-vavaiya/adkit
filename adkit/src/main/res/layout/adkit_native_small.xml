@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AdKit small native template: icon, headline, "Ad" badge, advertiser/body, CTA. No media view (like
+  Google's small template): for Meta, use a "Native Banner" placement with small-template units.
+-->
+<com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/adkit_native_ad_view"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/adkit_native_root"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/adkit_native_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/adkit_native_padding">
+
+        <ImageView
+            android:id="@+id/adkit_native_icon"
+            android:layout_width="@dimen/adkit_native_icon_small"
+            android:layout_height="@dimen/adkit_native_icon_small"
+            android:layout_marginEnd="@dimen/adkit_native_gap"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/adkit_native_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/adkit_native_badge_bg"
+                    android:paddingStart="@dimen/adkit_native_badge_padding"
+                    android:paddingEnd="@dimen/adkit_native_badge_padding"
+                    android:text="@string/adkit_ad_badge"
+                    android:textColor="@color/adkit_native_badge_text"
+                    android:textSize="@dimen/adkit_native_text_small"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/adkit_native_advertiser"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/adkit_native_badge_padding"
+                    android:layout_marginEnd="@dimen/adkit_native_choices_gap"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/adkit_native_text_secondary"
+                    android:textSize="@dimen/adkit_native_text_small" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/adkit_native_headline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/adkit_native_text_primary"
+                android:textSize="@dimen/adkit_native_text_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/adkit_native_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/adkit_native_text_secondary"
+                android:textSize="@dimen/adkit_native_text_small" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/adkit_native_cta"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/adkit_native_cta_height"
+            android:layout_marginStart="@dimen/adkit_native_gap"
+            android:background="@drawable/adkit_native_cta_bg"
+            android:maxWidth="@dimen/adkit_native_cta_max_width"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingStart="@dimen/adkit_native_padding"
+            android:paddingEnd="@dimen/adkit_native_padding"
+            android:textAllCaps="false"
+            android:textColor="@color/adkit_native_cta_text"
+            android:textSize="@dimen/adkit_native_text_small" />
+    </LinearLayout>
+</com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView>

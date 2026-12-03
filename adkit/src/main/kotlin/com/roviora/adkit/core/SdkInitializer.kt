@@ -25,6 +25,8 @@ internal class SdkInitializer(
     private val appId: String,
     private val testDeviceIds: List<String>,
     private val scope: CoroutineScope,
+    /** Runs on the init thread right before `MobileAds.initialize` (mediation network settings). */
+    private val beforeInit: () -> Unit = {},
     private val onInitialized: (Map<String, String>) -> Unit,
 ) {
     private val started = AtomicBoolean(false)
@@ -44,6 +46,7 @@ internal class SdkInitializer(
         _state.value = SdkState.INITIALIZING
         scope.launch(Dispatchers.IO) {
             try {
+                try { beforeInit() } catch (t: Throwable) { Logger.w("pre-init settings failed", t) }
                 val requestConfig = RequestConfiguration.Builder()
                     .setTestDeviceIds(testDeviceIds)
                     .build()

@@ -9,6 +9,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardItem
 import com.roviora.adkit.AdFormat
 import com.roviora.adkit.AdKitEvent
+import com.roviora.adkit.analytics.AdKitAnalytics
 import com.roviora.adkit.SkipReason
 import com.roviora.adkit.config.PreloadMode
 import com.roviora.adkit.core.AdKitEngine
@@ -152,7 +153,7 @@ internal class FullscreenPresenter(private val e: AdKitEngine) {
                 shown = true
                 e.gatekeeper.recordShown(label, format, e.config)
                 Logger.i("[$label] ${format.key} shown")
-                e.emit(AdKitEvent.Shown(label, format))
+                e.emit(AdKitEvent.Shown(label, format, unit))
             }
 
             override fun onDismissed() = runOnMain {
@@ -167,9 +168,12 @@ internal class FullscreenPresenter(private val e: AdKitEngine) {
                 end(PresentOutcome.ShowFailed(msg))
             }
 
-            override fun onImpression() = Unit
+            override fun onImpression() = runOnMain { e.emit(AdKitEvent.Impression(label, format)) }
             override fun onClicked() = runOnMain { e.emit(AdKitEvent.Clicked(label, format)) }
-            override fun onPaid(value: AdValue) = Logger.d("[$label] paid ${value.valueMicros} ${value.currencyCode}") // Session 3: revenue
+            override fun onPaid(value: AdValue) = runOnMain {
+                Logger.d("[$label] paid ${value.valueMicros} ${value.currencyCode} (${value.precisionType})")
+                e.emit(AdKitAnalytics.paidEvent(label, format, unit, ad, value))
+            }
 
             override fun onReward(item: RewardItem) = runOnMain {
                 if (reward?.complete("earned ${item.amount} ${item.type}") == true) e.emit(AdKitEvent.Rewarded(label))

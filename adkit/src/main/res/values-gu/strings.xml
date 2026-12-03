@@ -3,4 +3,15 @@
     <string name="adkit_loading_ad">જાહેરાત લોડ થઈ રહી છે…</string>
     <string name="adkit_ad_badge">જાહેરાત</string>
     <string name="adkit_debug_panel_title">AdKit ડીબગ</string>
+    <string name="adkit_debug_status">સ્થિતિ</string>
+    <string name="adkit_debug_rules">કાઉન્ટર, મર્યાદાઓ, કૂલડાઉન</string>
+    <string name="adkit_debug_caches">જાહેરાત કૅશ</string>
+    <string name="adkit_debug_events">છેલ્લી 50 ઇવેન્ટ</string>
+    <string name="adkit_debug_problems">ચેતવણીઓ અને ભૂલો</string>
+    <string name="adkit_debug_config">લાગુ કોન્ફિગ (મૂલ્ય · સ્રોત)</string>
+    <string name="adkit_debug_force_fetch">કોન્ફિગ હમણાં લાવો</string>
+    <string name="adkit_debug_ad_inspector">Ad Inspector ખોલો</string>
+    <string name="adkit_debug_reset_counters">કાઉન્ટર રીસેટ કરો</string>
+    <string name="adkit_debug_fetch_started">કોન્ફિગ લાવી રહ્યા છીએ…</string>
+    <string name="adkit_debug_counters_reset">કાઉન્ટર, મર્યાદાઓ અને કૂલડાઉન રીસેટ થયા</string>
 </resources>

@@ -20,7 +20,6 @@ import com.roviora.adkit.AdKitOptions
 import com.roviora.adkit.ConfigEntry
 import com.roviora.adkit.ConsentDebugGeography
 import com.roviora.adkit.analytics.AdKitAnalytics
-import com.roviora.adkit.analytics.AdKitEvents
 import com.roviora.adkit.UnitCacheInfo
 import com.roviora.adkit.config.AdKitConfig
 import com.roviora.adkit.config.PreloadMode
@@ -54,10 +53,24 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** Inputs to the banner/native show decision (see [AdKitEngine.inlineState]). */
+internal data class InlineState(
+    val config: AdKitConfig,
+    val premium: Boolean,
+    val consentAllowed: Boolean,
+    val sdkReady: Boolean,
+    val simulateNoFill: Boolean,
+)
+
+/** Why an inline placement can't show; [hide] = collapse it (else just wait, keeping reserved space). */
+internal data class InlineBlock(val reason: String, val hide: Boolean)
 
 /** Everything behind the [com.roviora.adkit.AdKit] facade. Application-scoped; holds no Activity strongly. */
 @OptIn(AdKitDebugApi::class)
@@ -87,16 +100,19 @@ internal class AdKitEngine(
         remoteKey = options.remoteConfigKey,
         minFetchIntervalSec = options.minFetchIntervalSeconds ?: if (isDebuggable) 0L else 3600L,
         scope = scope,
-        onConfigError = { reason ->
-            emit(AdKitEvent.ConfigError(reason))
-            analytics.basic(AdKitEvents.CONFIG_ERROR, "reason" to reason)
-        },
+        onConfigError = { reason -> emit(AdKitEvent.ConfigError(reason)) },
         onApplied = { emit(AdKitEvent.ConfigApplied(it)) },
     )
     val consent = ConsentManager(app, options.admobAppId, options.testDeviceIds, isDebuggable)
-    val sdk = SdkInitializer(app, options.admobAppId, options.testDeviceIds, scope) {
+    val sdk = SdkInitializer(app, options.admobAppId, options.testDeviceIds, scope, beforeInit = { applyMediationSettings() }) {
         emit(AdKitEvent.SdkInitialized(it))
         scope.launch { refreshPreloads("SDK ready") }
+    }
+
+    /** Meta privacy + test mode; before SDK init and again whenever the config changes. */
+    private fun applyMediationSettings() {
+        MetaMediation.applyPrivacy(options.metaLimitedDataUse)
+        MetaMediation.applyTestMode(units.isTestMode(config), options.metaTestDeviceHashes)
     }
     val units = UnitResolver(options.units, isDebuggable)
     val lock = FullscreenLock()
@@ -107,23 +123,37 @@ internal class AdKitEngine(
     val sessions = SessionTracker(clock, rulesStore) { config.sessionTimeoutMin }
     val gatekeeper = Gatekeeper(clock, sessions, CounterStore(rulesStore), CapStore(rulesStore))
 
-    @Volatile
-    var premium: Boolean = false
-        private set
+    private val _premium = MutableStateFlow(false)
+    val premium: Boolean get() = _premium.value
 
     private val _foreground = MutableStateFlow(true)
     /** False while the whole app is in the background (ProcessLifecycleOwner). */
     val foreground: StateFlow<Boolean> = _foreground
 
     /** Debug: request an invalid ad unit ID everywhere ("simulate no fill"). */
-    @Volatile
-    var simulateNoFill: Boolean = false
-        private set
+    private val _simulateNoFill = MutableStateFlow(false)
+    val simulateNoFill: Boolean get() = _simulateNoFill.value
 
     val overlay = LoadingOverlay()
     val cache = UnitCache(scope, CachePolicyImpl(), ExpiryPolicy())
     val presenter = FullscreenPresenter(this)
     val appOpen = AppOpenManager(this, presenter)
+    val natives = NativePool(scope, NativePolicyImpl(), cache.expiry)
+    /** Live banner bindings (registered on bind, removed on destroy), for the harness and debug panel. */
+    val banners = LinkedHashSet<com.roviora.adkit.formats.banner.BannerBinding>()
+
+    /**
+     * Everything that decides whether banners/natives may show: bindings collect this and react
+     * live (config change, premium, consent, SDK ready, simulate no fill).
+     */
+    val inlineState: StateFlow<InlineState> = combine(
+        configManager.state.map { it.config }.distinctUntilChanged(),
+        _premium,
+        consent.state.map { it.canRequestAds }.distinctUntilChanged(),
+        sdk.state.map { it == SdkState.READY }.distinctUntilChanged(),
+        _simulateNoFill,
+    ) { c, p, consentOk, ready, noFill -> InlineState(c, p, consentOk, ready, noFill) }
+        .stateIn(scope, SharingStarted.Eagerly, InlineState(configManager.current, false, consent.canRequestAds, sdk.isReady, false))
 
     @Volatile
     private var consentGatherStarted = false
@@ -134,7 +164,7 @@ internal class AdKitEngine(
         app.registerActivityLifecycleCallbacks(activities)
         scope.launch(Dispatchers.IO) {
             // Warm prefs and start the session off the main thread.
-            premium = statePrefs.getBoolean(KEY_PREMIUM, false)
+            _premium.value = statePrefs.getBoolean(KEY_PREMIUM, false)
             sessions.onProcessStart()
             Logger.d("Session ${sessions.sessionNumber} started")
         }
@@ -145,6 +175,7 @@ internal class AdKitEngine(
                     if (sessions.onForeground()) {
                         Logger.i("New session ${sessions.sessionNumber} after background")
                         cache.resetRetries()
+                        natives.resetRetries()
                         refreshPreloads("new session")
                     }
                     guard("app open on foreground") { appOpen.onAppForeground(sessions.lastBackgroundDurationMillis) }
@@ -171,7 +202,10 @@ internal class AdKitEngine(
         }
         // Config, consent and the kill switch decide what may be loaded.
         scope.launch {
-            configManager.state.map { it.config }.distinctUntilChanged().collect { refreshPreloads("config changed") }
+            configManager.state.map { it.config }.distinctUntilChanged().collect {
+                withContext(Dispatchers.Default) { applyMediationSettings() }
+                refreshPreloads("config changed")
+            }
         }
         scope.launch {
             consent.state.map { it.canRequestAds to it.privacyOptionsRequired }.distinctUntilChanged().collect { (allowed, privacy) ->
@@ -220,24 +254,37 @@ internal class AdKitEngine(
         val reason = result.reason ?: return
         Logger.d("[$placement] SKIP($reason) ${result.detail}")
         emit(AdKitEvent.Skipped(placement, result.format, reason))
-        analytics.basic(AdKitEvents.SKIP, "placement" to placement, "reason" to reason.name)
     }
 
     /** True when banners/natives for [placement] may be shown at all right now. */
-    fun inlineAllowed(placement: String, format: AdFormat): Boolean {
-        val c = config
-        val p = c.placements[placement] ?: return false
-        return c.adsEnabled && c.isVersionAllowed(appVersionCode) && !premium && p.enabled &&
-            p.format == format && c.formatEnabled(format)
+    fun inlineAllowed(placement: String, format: AdFormat): Boolean = inlineBlock(placement, format, inlineState.value) == null
+
+    /**
+     * Null = a banner/native for [placement] may load and show. Otherwise why not, and whether it
+     * is only a wait (consent / SDK still pending: keep reserved space) or a hide.
+     */
+    fun inlineBlock(placement: String, format: AdFormat, st: InlineState): InlineBlock? {
+        val c = st.config
+        val p = c.placements[placement] ?: return InlineBlock("unknown placement", hide = true)
+        if (!c.adsEnabled || !c.isVersionAllowed(appVersionCode)) return InlineBlock("ads off", hide = true)
+        if (st.premium) return InlineBlock("premium", hide = true)
+        if (!p.enabled || p.format != format || !c.formatEnabled(format)) return InlineBlock("placement or format disabled", hide = true)
+        if (p.unit == null) return InlineBlock("no unit", hide = true)
+        if (!st.consentAllowed) return InlineBlock("waiting for consent", hide = false)
+        if (!st.sdkReady) return InlineBlock("waiting for SDK init", hide = false)
+        return null
     }
 
+    /** Banner waterfall; test mode uses Google's adaptive or fixed-size test unit to match [fixedSize]. */
+    fun bannerWaterfall(unit: String, fixedSize: Boolean): List<String> =
+        if (simulateNoFill) listOf(NO_FILL_UNIT_ID) else units.waterfall(unit, AdFormat.BANNER, config, fixedBanner = fixedSize)
+
     fun setPremium(value: Boolean) {
-        premium = value
+        _premium.value = value // banner/native bindings collect inlineState: they hide or come back
         statePrefs.edit { putBoolean(KEY_PREMIUM, value) }
         emit(AdKitEvent.PremiumChanged(value))
         // Premium on: release every loaded ad and cancel loads. Off: loading resumes.
-        if (value) cache.clearAll("premium") else refreshPreloads("premium off")
-        // TODO(adkit): Session 3 — hide banners and natives.
+        if (value) { cache.clearAll("premium"); natives.clearAll("premium") } else refreshPreloads("premium off")
     }
 
     fun setDebugGeography(geo: ConsentDebugGeography) {
@@ -284,7 +331,9 @@ internal class AdKitEngine(
         guard("refreshPreloads") {
             val c = config
             if (premium || !c.adsEnabled || !c.isVersionAllowed(appVersionCode) || !consent.canRequestAds) {
-                cache.clearAll(if (premium) "premium" else if (!consent.canRequestAds) "no consent" else "ads off")
+                val reason = if (premium) "premium" else if (!consent.canRequestAds) "no consent" else "ads off"
+                cache.clearAll(reason)
+                natives.clearAll(reason)
                 return@guard
             }
             if (!sdk.isReady) return@guard
@@ -295,10 +344,65 @@ internal class AdKitEngine(
                     cache.ensure(unit, format, trigger = false)
                 }
             }
+            // Natives: eager units fill their pool now; lazy ones once a binding asked (pool exists).
+            nativePlans(c).forEach { (unit, mode) ->
+                if (mode == PreloadMode.EAGER || (mode == PreloadMode.LAZY && unit in natives.knownUnits())) natives.ensure(unit, trigger = false)
+            }
         }
     }
 
-    fun unitCacheInfo(): List<UnitCacheInfo> = cache.snapshot()
+    /** native unit key → strongest preload mode among enabled native placements. */
+    private fun nativePlans(c: AdKitConfig = config): Map<String, PreloadMode> {
+        if (!c.formatEnabled(AdFormat.NATIVE)) return emptyMap()
+        val plans = LinkedHashMap<String, PreloadMode>()
+        c.placements.values.filter { it.enabled && it.format == AdFormat.NATIVE && it.unit != null }.forEach { p ->
+            val prev = plans[p.unit!!]
+            plans[p.unit] = if (prev == null || p.preload.ordinal < prev.ordinal) p.preload else prev
+        }
+        return plans
+    }
+
+    /** Debug panel content: section title resource → lines. */
+    fun debugSections(): List<Pair<Int, List<String>>> {
+        val c = config
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+        val ci = consentInfoOut.value
+        val cfg = configInfoOut.value
+        val status = listOf(
+            "premium: $premium",
+            "consent: canRequestAds=${consent.canRequestAds} status=${ci?.status} privacyOptions=${consent.privacyOptionsRequired}",
+            "SDK: ${sdk.state.value} · test ads: ${units.isTestMode(c)} · debuggable: $isDebuggable",
+            "ads_enabled: ${c.adsEnabled} · version $appVersionCode allowed: ${c.isVersionAllowed(appVersionCode)}",
+            "Firebase: config ${if (cfg?.firebaseAvailable == true) "on" else "off"} · analytics ${if (analytics.available) "on" else "off"} (level ${c.analyticsLevel.key})",
+            "last fetch: ${cfg?.lastFetchMillis?.takeIf { it > 0 }?.let { time.format(java.util.Date(it)) } ?: "never"} · ${cfg?.lastFetchStatus.orEmpty()}",
+            "local override: ${cfg?.hasLocalOverride == true}",
+        )
+        val caches = unitCacheInfo().map { u ->
+            buildString {
+                append("${u.unit} (${u.format.key}): ${u.state}")
+                u.ageMs?.let { append(" · age ${it / 1000}s") }
+                u.waterfallIndex?.let { append(" · wf[$it]") }
+                u.retryInMs?.let { append(" · retry in ${it / 1000}s") }
+                u.lastError?.let { append(" · $it") }
+            }
+        }.ifEmpty { listOf("—") }
+        val events = recentEvents().map { (at, ev) -> "${time.format(java.util.Date(at))}  $ev" }.ifEmpty { listOf("—") }
+        val problems = Logger.recentProblems().map { line ->
+            val at = line.substringBefore('|').toLongOrNull()
+            "${at?.let { time.format(java.util.Date(it)) } ?: ""}  ${line.substringAfter('|')}"
+        }.ifEmpty { listOf("—") }
+        val entries = cfg?.entries?.map { "${it.path} = ${it.value}  · ${it.source}" }.orEmpty().ifEmpty { listOf("—") }
+        return listOf(
+            com.roviora.adkit.R.string.adkit_debug_status to status,
+            com.roviora.adkit.R.string.adkit_debug_rules to gatekeeper.statusLines(c),
+            com.roviora.adkit.R.string.adkit_debug_caches to caches,
+            com.roviora.adkit.R.string.adkit_debug_events to events,
+            com.roviora.adkit.R.string.adkit_debug_problems to problems,
+            com.roviora.adkit.R.string.adkit_debug_config to entries,
+        )
+    }
+
+    fun unitCacheInfo(): List<UnitCacheInfo> = cache.snapshot() + natives.snapshot() + banners.map { it.info() }
 
     fun setDebugExpiry(ms: Long?) {
         cache.expiry.debugOverrideMs = ms
@@ -306,10 +410,36 @@ internal class AdKitEngine(
     }
 
     fun applySimulateNoFill(on: Boolean) {
-        simulateNoFill = on
+        _simulateNoFill.value = on
         cache.discardAll()
         cache.resetRetries(cancelBackoff = true)
+        natives.clearAll("simulate no fill")
+        natives.resetRetries(cancelBackoff = true)
         refreshPreloads("simulate no fill = $on")
+    }
+
+    private inner class NativePolicyImpl : NativePolicy {
+        override fun blockReason(unit: String): String? {
+            val c = config
+            if (!consent.canRequestAds) return "consent"
+            if (!c.adsEnabled || !c.isVersionAllowed(appVersionCode)) return "ads off"
+            if (premium) return "premium"
+            if (!c.formatEnabled(AdFormat.NATIVE)) return "format native off"
+            if (nativePlans(c)[unit] == null) return "no enabled placement uses it"
+            if (waterfall(unit).isEmpty()) return "no ad unit IDs"
+            return null
+        }
+
+        override fun waterfall(unit: String): List<String> =
+            if (simulateNoFill) listOf(NO_FILL_UNIT_ID) else units.waterfall(unit, AdFormat.NATIVE, config)
+
+        override fun capacity(unit: String): Int = config.placements.values
+            .filter { it.enabled && it.format == AdFormat.NATIVE && it.unit == unit }
+            .maxOfOrNull { it.poolSize }?.coerceIn(1, 5) ?: 1
+
+        override fun retry(): RetryConfig = config.retry
+        override suspend fun awaitSdkReady(): Boolean = sdk.awaitReady()
+        override fun emit(event: AdKitEvent) = this@AdKitEngine.emit(event)
     }
 
     private inner class CachePolicyImpl : CachePolicy {
@@ -341,8 +471,18 @@ internal class AdKitEngine(
         override fun emit(event: AdKitEvent) = this@AdKitEngine.emit(event)
     }
 
+    private val recentEvents = ArrayDeque<Pair<Long, AdKitEvent>>()
+
+    /** The last [RECENT_EVENTS] events, newest first (debug panel). */
+    fun recentEvents(): List<Pair<Long, AdKitEvent>> = synchronized(recentEvents) { recentEvents.toList() }
+
     fun emit(event: AdKitEvent) {
         events.tryEmit(event)
+        synchronized(recentEvents) {
+            recentEvents.addFirst(System.currentTimeMillis() to event)
+            while (recentEvents.size > RECENT_EVENTS) recentEvents.removeLast()
+        }
+        guard("analytics") { analytics.track(event) }
     }
 
     private fun ConsentState.toInfo(sdkState: String) = AdKitConsentInfo(
@@ -378,6 +518,7 @@ internal class AdKitEngine(
 
     private companion object {
         const val KEY_PREMIUM = "premium"
+        const val RECENT_EVENTS = 50
         const val DEFAULT_CONSENT_TIMEOUT_MS = 5_000L
         const val LOCAL_CONFIG_WAIT_MS = 1_000L
         /** A syntactically valid ID that matches no unit: the SDK answers with a load error. */

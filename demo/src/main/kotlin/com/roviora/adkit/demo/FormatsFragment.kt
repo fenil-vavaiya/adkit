@@ -64,6 +64,8 @@ class FormatsFragment : Fragment() {
         binding.excluded.setOnClickListener { startActivity(Intent(requireContext(), ExcludedDemoActivity::class.java)) }
         binding.showThenFinish.setOnClickListener { startActivity(Intent(requireContext(), ShowThenFinishActivity::class.java)) }
         binding.clearLog.setOnClickListener { DemoLog.clear() }
+        binding.bannerScreen.setOnClickListener { startActivity(Intent(requireContext(), BannerDemoActivity::class.java)) }
+        binding.nativeScreen.setOnClickListener { startActivity(Intent(requireContext(), NativeDemoActivity::class.java)) }
         binding.noFill.setOnCheckedChangeListener { _, on -> AdKit.setSimulateNoFill(on); DemoLog.add("simulate no fill = $on") }
         binding.shortExpiry.setOnCheckedChangeListener { _, on -> AdKit.setDebugExpirySeconds(if (on) 30 else null); DemoLog.add("short expiry = $on") }
 

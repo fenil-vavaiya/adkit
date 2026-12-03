@@ -3,4 +3,15 @@
     <string name="adkit_loading_ad">विज्ञापन लोड हो रहा है…</string>
     <string name="adkit_ad_badge">विज्ञापन</string>
     <string name="adkit_debug_panel_title">AdKit डीबग</string>
+    <string name="adkit_debug_status">स्थिति</string>
+    <string name="adkit_debug_rules">काउंटर, सीमाएँ, कूलडाउन</string>
+    <string name="adkit_debug_caches">विज्ञापन कैश</string>
+    <string name="adkit_debug_events">पिछले 50 इवेंट</string>
+    <string name="adkit_debug_problems">चेतावनियाँ और त्रुटियाँ</string>
+    <string name="adkit_debug_config">लागू कॉन्फ़िग (मान · स्रोत)</string>
+    <string name="adkit_debug_force_fetch">कॉन्फ़िग अभी लाएँ</string>
+    <string name="adkit_debug_ad_inspector">Ad Inspector खोलें</string>
+    <string name="adkit_debug_reset_counters">काउंटर रीसेट करें</string>
+    <string name="adkit_debug_fetch_started">कॉन्फ़िग लाया जा रहा है…</string>
+    <string name="adkit_debug_counters_reset">काउंटर, सीमाएँ और कूलडाउन रीसेट हो गए</string>
 </resources>

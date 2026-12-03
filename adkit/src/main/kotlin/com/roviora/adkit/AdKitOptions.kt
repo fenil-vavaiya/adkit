@@ -13,6 +13,12 @@ import androidx.annotation.RawRes
  * @param testDeviceIds ad test device IDs (also used as UMP hashed test device IDs).
  * @param logging logcat output under the tag `AdKit`.
  * @param minFetchIntervalSeconds Remote Config minimum fetch interval; null = 3600 in release, 0 when debuggable.
+ * @param metaTestDeviceHashes Meta Audience Network hashed test device IDs (Meta logs the value to
+ *   use in logcat). Used only while AdKit is in test mode.
+ * @param metaLimitedDataUse Meta "Limited Data Use" for US state privacy laws, with the location
+ *   determined by Meta (it applies only to users in the states that require it). Default on.
+ * @param nativeLayouts layout name → layout resource, for placements whose config `template` names
+ *   your own native layout (see README, "Native view-ID contract").
  */
 public class AdKitOptions(
     public val admobAppId: String,
@@ -22,4 +28,7 @@ public class AdKitOptions(
     public val testDeviceIds: List<String> = emptyList(),
     public val logging: Boolean = false,
     public val minFetchIntervalSeconds: Long? = null,
+    public val metaTestDeviceHashes: List<String> = emptyList(),
+    public val metaLimitedDataUse: Boolean = true,
+    public val nativeLayouts: Map<String, Int> = emptyMap(),
 )

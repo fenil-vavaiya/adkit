@@ -35,6 +35,12 @@
         <activity
             android:name=".ShowThenFinishActivity"
             android:exported="false" />
+        <activity
+            android:name=".BannerDemoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".NativeDemoActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

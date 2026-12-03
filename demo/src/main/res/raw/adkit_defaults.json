@@ -35,6 +35,11 @@
     "unlock_export": { "enabled": true, "format": "rewarded", "unit": "rewarded_main", "preload": "lazy", "reward_if_unavailable": true },
     "bonus":         { "enabled": true, "format": "rewarded_interstitial", "unit": "rewarded_interstitial_main", "start_after": 0, "show_every": 2, "reset": "session", "preload": "lazy" },
     "home_banner":   { "enabled": true, "format": "banner", "unit": "banner_main", "size": "adaptive_anchored", "collapsible": "off", "reserve_space": true },
-    "files_native":  { "enabled": true, "format": "native", "unit": "native_main", "template": "medium", "pool_size": 2, "extras": { "every_n_items": 8 } }
+    "banner_fixed":  { "enabled": true, "format": "banner", "unit": "banner_main", "size": "banner_320x50", "collapsible": "off", "reserve_space": true },
+    "banner_mrec":   { "enabled": true, "format": "banner", "unit": "banner_main", "size": "medium_rectangle", "collapsible": "off", "reserve_space": true },
+    "banner_collapsible": { "enabled": true, "format": "banner", "unit": "banner_main", "size": "adaptive_anchored", "collapsible": "bottom", "reserve_space": true },
+    "files_native":  { "enabled": true, "format": "native", "unit": "native_main", "template": "medium", "pool_size": 2, "extras": { "every_n_items": 8 } },
+    "native_small":  { "enabled": true, "format": "native", "unit": "native_main", "template": "small", "pool_size": 2 },
+    "list_native":   { "enabled": true, "format": "native", "unit": "native_main", "template": "small", "pool_size": 3, "preload": "lazy", "extras": { "every_n_items": 5 } }
   }
 }

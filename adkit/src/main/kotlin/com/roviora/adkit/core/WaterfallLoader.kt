@@ -15,13 +15,17 @@ internal object WaterfallLoader {
         class Empty(val error: String) : Result()
     }
 
-    suspend fun load(format: FullscreenFormat, ids: List<String>, label: String): Result {
+    suspend fun load(format: FullscreenFormat, ids: List<String>, label: String): Result =
+        load(ids, label) { id -> format.load(id) }
+
+    /** Generic form: [loadOne] requests one ad unit ID (called on IO) and never throws. */
+    suspend fun load(ids: List<String>, label: String, loadOne: suspend (String) -> LoadOutcome): Result {
         if (ids.isEmpty()) return Result.Empty("no ad unit IDs for this unit key")
         var lastError = "no fill"
         for ((index, id) in ids.withIndex()) {
             // The SDK call itself is made off the main thread; the callback resumes us.
             val outcome = withTimeoutOrNull(REQUEST_TIMEOUT_MS) {
-                withContext(Dispatchers.IO) { format.load(id) }
+                withContext(Dispatchers.IO) { loadOne(id) }
             } ?: LoadOutcome.Failed("request timed out after ${REQUEST_TIMEOUT_MS}ms", false)
             when (outcome) {
                 is LoadOutcome.Loaded -> return Result.Filled(outcome.ad, index, id)

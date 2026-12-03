@@ -5,6 +5,7 @@
 |---|---|---|
 | 1 | Foundation: project, config engine, consent, rules engine, harness | ✅ done (2026-12-03) |
 | 2 | Full-screen formats: cache, waterfall, interstitial, rewarded, RI, app open, splash | ✅ done (2026-12-03) |
+| 3 | Banner, native, revenue analytics, Meta privacy/test mode, debug panel | ✅ done (2026-12-03) |
 
 ## Session 1 — what exists
 - Modules `:adkit` (library, published) and `:demo` (harness, never published). Version catalog, `explicitApi()`, `resourcePrefix = "adkit_"`, `consumer-rules.pro`, no test components (disabled via the AGP variant API).
@@ -25,6 +26,15 @@
 - Engine: preloads refresh on SDK ready, config change, consent change, new session, premium off; blocked loads (consent, ads off, premium, format off, no enabled placement, daily cap) clear the cache. `setPremium(true)` destroys every loaded ad.
 - Public: `isRewardedReady`, `suppressNextAppOpen`; debug `unitCacheInfo`, `setSimulateNoFill`, `setDebugExpirySeconds`.
 - Demo Formats tab: per-placement buttons, live cache list, suppress / photo picker (with and without suppression), splash demo, excluded screen, show-then-finish, simulate no fill, 30 s expiry; call counters (`call #n onDone ×k`, "‼ FIRED MORE THAN ONCE") mirrored to logcat `AdKitDemo`. Config tab: "Preset: formats".
+
+## Session 3 — what exists
+- `formats/banner/BannerBinding`: one binding per container, driven by `engine.inlineState` (config × premium × consent × SDK ready × simulate no fill). Sizes `adaptive_anchored` (container width) / `banner_320x50` / `medium_rectangle`; collapsible top/bottom via the `collapsible` extras bundle; `reserve_space` keeps the height while waiting/loading; no fill, ads off, premium, placement/format off → collapsed to 0 (GONE). Waterfall per load, backoff retries stay collapsed, loads only while STARTED, destroyed on ON_DESTROY. Public `AdKitBannerView` (`app:adkit_placement`) binds itself on attach.
+- `core/NativePool`: per-unit pool (capacity = max `pool_size` of the unit's enabled native placements, 1–5), single-ad loads through the waterfall with backoff, 1 h expiry, refill after take; eager units preloaded. `formats/nativead/NativeBinding` + `NativeRenderer`: templates `adkit_native_small` / `adkit_native_medium` or a custom layout (view-ID contract in README), theme colours via `adkit_native*` attrs → Material/AppCompat attrs → fallbacks. Public `AdKitNativeList` (ads every `extras.every_n_items` in a RecyclerView).
+- `analytics/AdKitAnalytics`: every `AdKitEvent` passes through it; `basic` = `adkit_show / adkit_click / adkit_skip / adkit_config_error` + `ad_impression` (value, currency, ad_source, ad_format, ad_unit_name, ad_platform=AdMob) from `onAdPaid`; `verbose` adds `adkit_request / adkit_loaded / adkit_failed`. No Firebase → debug log only.
+- `core/MetaMediation`: Meta Limited Data Use (`setDataProcessingOptions(["LDU"],0,0)`, or `[]` when `metaLimitedDataUse=false`) and Meta test mode (on whenever AdKit uses test ads; `metaTestDeviceHashes`), applied before `MobileAds.initialize` and re-applied on config change.
+- `ui/DebugPanelActivity`: status (premium, consent, SDK, test ads, Firebase, last fetch, override), counters/caps/cooldowns per placement + "Reset counters", ad caches (full-screen, native pools, banners), last 50 events, last 50 warnings/errors, resolved config with sources; "Force fetch config", "Open Ad Inspector". Opens only for debuggable hosts or `debug_panel = true`.
+- Public additions: `AdKit.unbind(container)`, `AdKit.isInlineEnabled(placement)`, `AdKitOptions.metaTestDeviceHashes / metaLimitedDataUse / nativeLayouts`, events `Impression`, `Paid`.
+- Demo: Banner screen (XML adaptive, 320×50, MREC, collapsible bottom; simulate no fill, premium, re-bind), Native screen (small + medium, RecyclerView with `list_native` every 5 items), `home_banner` above the bottom nav.
 
 ## Decisions made autonomously
 1. **Firebase BoM 34.19.0, not 35.2.0.** BoM 35.x (analytics 24.0.0) ships Kotlin 2.4 metadata; AGP 9.3.3's built-in Kotlin 2.2 can't read it. Fell back to the previous stable line once, per CLAUDE.md §3. Revisit when AGP bundles Kotlin ≥ 2.3/2.4.
@@ -62,13 +72,25 @@ Session 2:
 31. **Simulate no fill** uses an invalid test-publisher unit ID (`ca-app-pub-3940256099942544/0000000000`; the server answers an error rather than a true NO_FILL, which is enough to exercise every no-ad path). Debug only.
 32. `ConsentUpdated` is emitted once per change in (canRequestAds, privacyOptionsRequired).
 
+
+Session 3:
+33. **Meta does not bid on adaptive banners** (Meta's adapter supports fixed 320×50 / MREC only). Placements that need Meta banner demand should use `banner_320x50` or `medium_rectangle`.
+34. **No banner pause/resume**: the Next-Gen `AdView` has only `loadAd` / `destroy`; AdKit loads only while the owner is STARTED and destroys on ON_DESTROY.
+35. **Meta LDU on by default** with country/state 0/0 (Meta geolocates), set before mediation init as Meta requires. Hosts opt out with `metaLimitedDataUse = false`.
+36. **Meta test mode follows AdKit's test-ads decision** (debuggable or `test_mode`), so the demo always runs Meta in test mode.
+37. **Small native template has no MediaView**. Meta native requires one, so a small-template placement filled by Meta needs a Meta "Native Banner" placement in the mediation group; the medium template is the safe default.
+38. **`ad_impression` is logged by AdKit** from `onAdPaid`. If the host also links AdMob to Firebase (automatic `ad_impression`), revenue may be counted twice — link one or the other. `ad_unit_name` = AdKit unit key (stable across waterfall IDs).
+39. **Placement `template` from config wins over the code's `template`**; null in config → the code's value; `customLayout` in code always wins.
+40. **Single native loads, not multi-ad loads** (Google: don't use multi-ad requests with mediation).
+41. **Re-binding a container to the same placement + owner is a no-op** (keeps the shown ad on RecyclerView rebinds of the same holder); a different placement releases the old ad first.
+42. **SDK callbacks never capture a binding**: found with LeakCanary — the SDK keeps banner refresh / native event callbacks in delayed tasks after `destroy()`, which held the destroyed Activity through `BannerBinding.owner`. Callbacks are now top-level functions over (engine, placement, unit) and the load continuation is released once it fires. After the fix: 0 application leaks (a destroyed banner Activity is held briefly by the WebView's native teardown, gone on the next dump).
+
 ## Carried over
-- Session 3: banner, native, revenue analytics, DebugPanelActivity (`openDebugPanel` opens Ad Inspector until then).
 - Simulator does not yet expose the app-open chain (`Gatekeeper.evaluateAppOpen` exists).
 - Not verified here: a run *with* a real `google-services.json` (only the no-Firebase path was run on the emulator).
 - Meta mediation fill not verifiable with Google's sample app ID (needs a real AdMob app + Meta mediation group).
-- `setPremium(false)` re-showing banners/natives: Session 3 (banners/natives don't exist yet).
-- Revenue (`onAdPaid`) is logged and emitted but not yet sent to Firebase Analytics: Session 3.
+- Firebase DebugView check of analytics events: needs `demo/google-services.json` (not present here); events verified via AdKit's debug log only.
+- Ad Inspector showing Meta in the mediation chain: needs a real AdMob app ID with a Meta mediation group; with Google's sample app ID it shows the sample's networks (AdColony, AppLovin, Liftoff).
 
 ## Verified on emulator (API 36), Session 1
 - Counter preset (1/3/daily, cooldowns 0, grace 0): #2, #5, #8 SHOW, rest SKIP(COUNTER); Next day restarts at #1.
@@ -88,3 +110,13 @@ Session 2:
 - Short expiry (30 s) → `interstitial_main expired after 30s: discarded`, Expired event, reloaded.
 - Premium on → cache cleared, SKIP(PREMIUM); off → all units reload.
 - Build gate `:adkit:assembleRelease :demo:assembleDebug lint :adkit:publishToMavenLocal`: BUILD SUCCESSFUL, lint 0 errors (adkit 5 / demo 6 warnings).
+
+## Verified on emulator (API 36), Session 3
+- `home_banner` adaptive (411×64) above the nav; Config override `{"ads_enabled":false}` → "banner hidden: ads off", no gap; reset → reloads.
+- Banner screen: 320×50, MREC 300×250, collapsible (expanded overlay + collapse chevron). Simulate no fill → every banner collapses, no empty box; off → reload. Premium on → all hidden; off → reload.
+- Native screen: small + medium templates render with theme colours; AdMob native validator "No implementation issues found"; list ads every 5 rows while scrolling.
+- `ad_impression` with value 0.0, currency USD, ad_source (Reservation campaign / Mediated house ads) for banner and native.
+- LeakCanary after Native screen + Banner screen + leaving: first run found 2 leaks (SDK callbacks → binding → Activity), fixed (decision 42); re-run: 0 application leaks.
+- Debug panel: all sections; Reset counters (today 18/20 → 0/20); Ad Inspector opens (ad units Fill, adapters list).
+- Meta LDU + test mode applied before SDK init (logcat).
+- Build gate: BUILD SUCCESSFUL, lint 0 errors (adkit 9 / demo 6 warnings).

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="adkit_native_padding">12dp</dimen>
+    <dimen name="adkit_native_gap">8dp</dimen>
+    <dimen name="adkit_native_icon_medium">40dp</dimen>
+    <dimen name="adkit_native_icon_small">48dp</dimen>
+    <dimen name="adkit_native_media_height">180dp</dimen>
+    <dimen name="adkit_native_cta_height">44dp</dimen>
+    <dimen name="adkit_native_text_headline">16sp</dimen>
+    <dimen name="adkit_native_text_body">14sp</dimen>
+    <dimen name="adkit_native_text_small">12sp</dimen>
+    <dimen name="adkit_native_badge_padding">4dp</dimen>
+    <dimen name="adkit_native_choices_gap">24dp</dimen>
+    <dimen name="adkit_native_cta_max_width">140dp</dimen>
+    <dimen name="adkit_debug_padding">12dp</dimen>
+    <dimen name="adkit_debug_line_gap">2dp</dimen>
+</resources>

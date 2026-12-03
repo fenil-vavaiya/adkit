@@ -2,7 +2,7 @@
 
 Android ads library for Roviora Lab apps: Google Mobile Ads **Next-Gen SDK** + Meta Audience Network (bidding), driven by **Firebase Remote Config**. Kotlin, XML Views, no DI.
 
-> Status: pre-1.0. Consent, config and the rules engine work; ad formats arrive in the next versions.
+> Status: pre-1.0. Consent, config, rules engine, all full-screen formats, banner, native, revenue analytics and the debug panel work.
 
 ## Install (JitPack)
 
@@ -65,6 +65,60 @@ Full-screen formats (interstitial, rewarded, rewarded interstitial, app open) ar
 
 APIs marked `@AdKitDebugApi` (config inspection, local override, simulator) are for the demo harness and debug tools and may change in any minor version.
 
+## Banners
+
+```kotlin
+AdKit.bindBanner(container, viewLifecycleOwner, "home_banner")   // container: an empty FrameLayout
+```
+or in XML (binds itself to the view tree's LifecycleOwner):
+```xml
+<com.roviora.adkit.AdKitBannerView
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    app:adkit_placement="home_banner" />
+```
+Size (`adaptive_anchored`, `banner_320x50`, `medium_rectangle`), `collapsible` (`off`/`top`/`bottom`) and `reserve_space` come from the placement config. The container collapses to nothing on no fill, ads off or premium; it reacts live to config and `setPremium`. Meta does not bid on adaptive banners: use a fixed size where Meta banner demand matters.
+
+## Natives
+
+```kotlin
+AdKit.bindNative(container, viewLifecycleOwner, "files_native", NativeTemplate.MEDIUM)
+AdKit.bindNative(container, viewLifecycleOwner, "files_native", customLayout = R.layout.my_native)
+```
+
+**Custom layout contract**: the root is a `com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView`, or contains one with id `@id/adkit_native_ad_view`. Views by id (all optional except the headline; missing assets are hidden):
+
+| id | view | asset |
+|---|---|---|
+| `adkit_native_headline` | TextView (required) | headline |
+| `adkit_native_body` | TextView | body |
+| `adkit_native_cta` | Button / TextView | call to action |
+| `adkit_native_icon` | ImageView | icon |
+| `adkit_native_media` | `…sdk.nativead.MediaView` | media (Meta native needs it) |
+| `adkit_native_advertiser` | TextView | advertiser or store |
+| `adkit_native_star_rating` | RatingBar | star rating |
+| `adkit_native_badge` | TextView | your "Ad" label (left as is) |
+
+Templates take colours from your theme: `adkit_nativeBackground`, `adkit_nativeTextPrimary`, `adkit_nativeTextSecondary`, `adkit_nativeCtaBackground`, `adkit_nativeCtaText`, `adkit_nativeBadgeBackground`, `adkit_nativeBadgeText`; else Material `colorSurface` / `colorOnSurface` / `colorOnSurfaceVariant` / `colorPrimary` / `colorOnPrimary`; else neutral fallbacks. Config `template` can name `small`, `medium` or a key of `AdKitOptions.nativeLayouts`.
+
+Lists: ads every `extras.every_n_items` items.
+```kotlin
+val ads = AdKitNativeList("list_native")
+override fun getItemCount() = ads.totalCount(items.size)
+override fun getItemViewType(p: Int) = if (ads.isAdPosition(p)) AD else ITEM
+// ITEM: items[ads.contentPosition(p)] · AD: ads.bind(holder.container, lifecycleOwner)
+```
+Natives are pooled per unit (`pool_size`).
+
+## Analytics and Meta
+
+With Firebase Analytics present, AdKit logs `adkit_show`, `adkit_click`, `adkit_skip`, `adkit_config_error` and `ad_impression` (value, currency, ad source) at `analytics.level = basic`, plus request/load/fail at `verbose`. Don't also link AdMob's automatic `ad_impression`, or revenue counts twice.
+
+Meta: AdKit sets Limited Data Use (US state privacy) before mediation starts; turn it off with `AdKitOptions(metaLimitedDataUse = false)`. Meta test mode is on whenever AdKit uses test ads; add device hashes from logcat with `metaTestDeviceHashes`.
+
+## Debug panel
+
+`AdKit.openDebugPanel(activity)` (debuggable builds, or config `debug_panel = true`): status, counters/caps/cooldowns with "Reset counters", ad caches, last 50 events and errors, resolved config with sources, "Force fetch config", "Open Ad Inspector".
+
 ## Demo harness
 
-`:demo` is the test bench: **Config** (resolved config with the source of each value, force fetch, local override), **Simulator** (the rules engine on a fake clock), **Formats** (real Google test ads per placement, live unit-cache state, simulate no fill, 30 s expiry, photo-picker and excluded-screen app-open checks, splash demo; every callback is counted and logged to logcat tag `AdKitDemo`), **Debug**.
+`:demo` is the test bench: **Config** (resolved config with the source of each value, force fetch, local override), **Simulator** (the rules engine on a fake clock), **Formats** (real Google test ads per placement, live unit-cache state, simulate no fill, 30 s expiry, photo-picker and excluded-screen app-open checks, splash demo; every callback is counted and logged to logcat tag `AdKitDemo`), **Debug** (debug panel, Ad Inspector), plus Banner and Native screens.

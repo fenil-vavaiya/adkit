@@ -6,4 +6,13 @@
     <!-- Required by FirebaseAnalytics (also merged from its own manifest). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <application>
+        <!-- Opened only by AdKit.openDebugPanel (debuggable hosts or config debug_panel = true). -->
+        <activity
+            android:name="com.roviora.adkit.ui.DebugPanelActivity"
+            android:exported="false"
+            android:label="@string/adkit_debug_panel_title"
+            android:theme="@style/adkit_DebugPanelTheme" />
+    </application>
+
 </manifest>

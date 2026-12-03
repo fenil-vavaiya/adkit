@@ -3,4 +3,15 @@
     <string name="adkit_loading_ad">Loading ad…</string>
     <string name="adkit_ad_badge">Ad</string>
     <string name="adkit_debug_panel_title">AdKit debug</string>
+    <string name="adkit_debug_status">Status</string>
+    <string name="adkit_debug_rules">Counters, caps, cooldowns</string>
+    <string name="adkit_debug_caches">Ad caches</string>
+    <string name="adkit_debug_events">Last 50 events</string>
+    <string name="adkit_debug_problems">Warnings and errors</string>
+    <string name="adkit_debug_config">Resolved config (value · source)</string>
+    <string name="adkit_debug_force_fetch">Force fetch config</string>
+    <string name="adkit_debug_ad_inspector">Open Ad Inspector</string>
+    <string name="adkit_debug_reset_counters">Reset counters</string>
+    <string name="adkit_debug_fetch_started">Fetching config…</string>
+    <string name="adkit_debug_counters_reset">Counters, caps and cooldowns reset</string>
 </resources>

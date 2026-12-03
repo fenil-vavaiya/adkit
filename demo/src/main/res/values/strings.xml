@@ -65,6 +65,22 @@
     <string name="formats_excluded">Open excluded screen</string>
     <string name="formats_show_then_finish">Show, then finish Activity</string>
     <string name="formats_clear">Clear log</string>
+    <string name="formats_banner_screen">Banner screen</string>
+    <string name="formats_native_screen">Native screen</string>
+    <string name="banner_title">Banners</string>
+    <string name="banner_note">Test banners for each size. Gaps must never stay empty: on no fill, ads off or premium each slot collapses. Toggle Simulate no fill / premium below.</string>
+    <string name="banner_adaptive">home_banner · adaptive_anchored (AdKitBannerView in XML)</string>
+    <string name="banner_fixed">banner_fixed · banner_320x50 (bindBanner)</string>
+    <string name="banner_mrec">banner_mrec · medium_rectangle</string>
+    <string name="banner_collapsible">banner_collapsible · adaptive, collapsible = bottom (anchored at the bottom)</string>
+    <string name="banner_reload">Re-bind all</string>
+    <string name="native_title">Natives</string>
+    <string name="native_small">native_small · small template</string>
+    <string name="native_medium">files_native · medium template</string>
+    <string name="native_list">list_native · RecyclerView, an ad every extras.every_n_items rows</string>
+    <string name="native_item">List item %1$d</string>
+    <string name="native_item_sub">Content row %1$d of %2$d</string>
+    <string name="demo_premium">Premium (setPremium)</string>
     <string name="formats_cache">Unit caches</string>
     <string name="formats_log">Calls &amp; AdKit.events</string>
     <string name="formats_cache_empty">(no unit cache yet)</string>

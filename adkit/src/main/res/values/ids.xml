@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The AdKit binding (banner / native) currently attached to a host container. -->
+    <item name="adkit_tag_binding" type="id" />
+
+    <!-- Native view-ID contract (README): use these IDs in your own native layout. -->
+    <item name="adkit_native_ad_view" type="id" />
+    <item name="adkit_native_root" type="id" />
+    <item name="adkit_native_headline" type="id" />
+    <item name="adkit_native_body" type="id" />
+    <item name="adkit_native_cta" type="id" />
+    <item name="adkit_native_icon" type="id" />
+    <item name="adkit_native_media" type="id" />
+    <item name="adkit_native_advertiser" type="id" />
+    <item name="adkit_native_star_rating" type="id" />
+    <item name="adkit_native_badge" type="id" />
+</resources>

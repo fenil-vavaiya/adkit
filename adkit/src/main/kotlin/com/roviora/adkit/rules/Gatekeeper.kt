@@ -146,6 +146,47 @@ internal class Gatekeeper(
     fun sessionShows(): Int = caps.sessionShows(sessions.sessionNumber)
     fun dayShows(): Int = caps.dayShows(clock.dayKey())
 
+    /** Human-readable counters, caps and cooldowns, for the debug panel. */
+    fun statusLines(config: AdKitConfig): List<String> {
+        val now = clock.now()
+        val fs = config.fullscreen
+        val lines = mutableListOf<String>()
+        lines += "session ${sessions.sessionNumber} · grace: ${graceDetail(config, now) ?: "passed"}"
+        lines += "full-screen shows: session ${sessionShows()}/${fs.maxPerSession} · today ${dayShows()}/${fs.maxPerDay}"
+        lines += "global cooldown: ${cooldownText(fs.cooldownSec, caps.lastFullscreenShow(), now)}"
+        val ao = config.appOpen
+        lines += "app open: cooldown ${cooldownText(ao.cooldownSec, caps.lastAppOpenShow(), now)} · " +
+            "after full-screen ${cooldownText(ao.skipAfterFullscreenSec, caps.lastFullscreenClose(), now)}"
+        config.placements.values.sortedBy { it.name }.forEach { p ->
+            val f = p.format
+            lines += when {
+                f == null -> "${p.name}: no format"
+                !f.isFullScreen -> "${p.name} (${f.key}): ${if (p.enabled) "enabled" else "disabled"} · unit ${p.unit}"
+                f == AdFormat.REWARDED -> "${p.name} (rewarded): ${if (p.enabled) "enabled" else "disabled"} · last shown ${ago(caps.lastPlacementShow(p.name), now)}"
+                else -> {
+                    val n = counters.current(p.name, p.reset, sessions.sessionNumber, clock.dayKey(now))
+                    "${p.name} (${f.key}): count $n (start_after ${p.startAfter}, show_every ${p.showEvery}, reset ${p.reset.key}) · " +
+                        "cooldown ${cooldownText(p.cooldownSec, caps.lastPlacementShow(p.name), now)} · last shown ${ago(caps.lastPlacementShow(p.name), now)}"
+                }
+            }
+        }
+        return lines
+    }
+
+    /** Debug panel "Reset counters": trigger counters, caps and cooldowns. */
+    fun resetCounters() {
+        counters.clearAll()
+        caps.clearAll()
+    }
+
+    private fun cooldownText(sec: Int, last: Long, now: Long): String {
+        if (sec <= 0 || last <= 0) return "ready"
+        val left = remaining(sec, now - last)
+        return if (left > 0) "${left}s left" else "ready"
+    }
+
+    private fun ago(last: Long, now: Long): String = if (last <= 0) "never" else "${(now - last) / 1000}s ago"
+
     private fun graceDetail(config: AdKitConfig, now: Long): String? {
         val g = config.newUser
         val session = sessions.sessionNumber

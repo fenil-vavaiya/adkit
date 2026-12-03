@@ -42,7 +42,24 @@ public sealed class AdKitEvent {
     public data class LoadFailed(val unit: String, val format: AdFormat, val error: String, val attempt: Int, val retryInMs: Long?) : AdKitEvent()
     public data class Expired(val unit: String, val format: AdFormat) : AdKitEvent()
     public data class Skipped(val placement: String, val format: AdFormat?, val reason: SkipReason) : AdKitEvent()
-    public data class Shown(val placement: String, val format: AdFormat) : AdKitEvent()
+    /** A full-screen ad appeared. [unit] = the unit key it came from. */
+    public data class Shown(val placement: String, val format: AdFormat, val unit: String? = null) : AdKitEvent()
+    /** The SDK recorded an impression (any format, banners and natives included). */
+    public data class Impression(val placement: String, val format: AdFormat) : AdKitEvent()
+    /**
+     * Impression-level revenue from the SDK's paid event. [valueMicros] / 1 000 000 = value in
+     * [currencyCode]. [adSource] = the ad network that served it (e.g. "AdMob Network",
+     * "Meta Audience Network"), when the SDK reports it. Test ads report 0.
+     */
+    public data class Paid(
+        val placement: String,
+        val format: AdFormat,
+        val unit: String?,
+        val valueMicros: Long,
+        val currencyCode: String,
+        val precision: String,
+        val adSource: String?,
+    ) : AdKitEvent()
     public data class ShowFailed(val placement: String, val format: AdFormat, val error: String) : AdKitEvent()
     public data class Clicked(val placement: String, val format: AdFormat) : AdKitEvent()
     public data class Dismissed(val placement: String, val format: AdFormat) : AdKitEvent()

@@ -6,7 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.LifecycleOwner
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import androidx.annotation.LayoutRes
 import com.roviora.adkit.core.AdKitEngine
+import com.roviora.adkit.formats.banner.BannerBinding
+import com.roviora.adkit.formats.nativead.NativeBinding
 import com.roviora.adkit.util.CompletionGuard
 import com.roviora.adkit.util.Logger
 import com.roviora.adkit.util.guard
@@ -29,6 +32,8 @@ public object AdKit {
 
     @Volatile
     private var engine: AdKitEngine? = null
+
+    internal val engineOrNull: AdKitEngine? get() = engine
 
     private val _events = MutableSharedFlow<AdKitEvent>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _configInfo = MutableStateFlow<AdKitConfigInfo?>(null)
@@ -146,30 +151,73 @@ public object AdKit {
 
     // region Inline formats
 
-    /** Binds a banner for [placement] into [container] for the lifetime of [lifecycleOwner]. */
+    /**
+     * Binds a banner for [placement] into [container] (an otherwise empty FrameLayout-like
+     * container) for the lifetime of [lifecycleOwner]. Size, collapsible and reserve_space come
+     * from the config; the container collapses (GONE) whenever no banner can show. Re-binding the
+     * same container replaces the previous binding.
+     */
     public fun bindBanner(container: ViewGroup, lifecycleOwner: LifecycleOwner, placement: String) {
-        bindInline(container, lifecycleOwner, placement, AdFormat.BANNER)
-    }
-
-    /** Binds a native ad for [placement] into [container], using [template] unless the config names a layout. */
-    public fun bindNative(container: ViewGroup, lifecycleOwner: LifecycleOwner, placement: String, template: NativeTemplate = NativeTemplate.MEDIUM) {
-        bindInline(container, lifecycleOwner, placement, AdFormat.NATIVE)
-    }
-
-    private fun bindInline(container: ViewGroup, owner: LifecycleOwner, placement: String, format: AdFormat) {
-        val e = engine ?: return
+        val e = engine ?: return run { runOnMain { container.visibility = View.GONE } }
         runOnMain {
-            guard("bind ${format.key}") {
-                if (!e.inlineAllowed(placement, format)) {
-                    container.visibility = View.GONE
-                    return@guard
-                }
-                // TODO(adkit): Session 3 — load and attach the banner / native view.
-                Logger.d("[$placement] ${format.key} binding arrives in Session 3")
-                onDestroyed(owner) { container.removeAllViews() }
+            guard("bindBanner($placement)") {
+                val previous = container.getTag(R.id.adkit_tag_binding)
+                if (previous is BannerBinding && previous.placement == placement && previous.owner === lifecycleOwner) return@guard
+                release(container)
+                val binding = BannerBinding(e, container, lifecycleOwner, placement)
+                container.setTag(R.id.adkit_tag_binding, binding)
+                binding.start()
             }
         }
     }
+
+    /**
+     * Binds a native ad for [placement] into [container] for the lifetime of [lifecycleOwner].
+     * Layout: [customLayout] if given (see README "Native view-ID contract"), else the config's
+     * `template` (small · medium · a name from [AdKitOptions.nativeLayouts]), else [template].
+     * Re-binding the same container to the same placement keeps the ad it shows (RecyclerView).
+     */
+    public fun bindNative(
+        container: ViewGroup,
+        lifecycleOwner: LifecycleOwner,
+        placement: String,
+        template: NativeTemplate = NativeTemplate.MEDIUM,
+        @LayoutRes customLayout: Int = 0,
+    ) {
+        val e = engine ?: return run { runOnMain { container.visibility = View.GONE } }
+        runOnMain {
+            guard("bindNative($placement)") {
+                val previous = container.getTag(R.id.adkit_tag_binding)
+                if (previous is NativeBinding && previous.placement == placement && previous.owner === lifecycleOwner) return@guard
+                release(container)
+                val binding = NativeBinding(e, container, lifecycleOwner, placement, template, customLayout)
+                container.setTag(R.id.adkit_tag_binding, binding)
+                binding.start()
+            }
+        }
+    }
+
+    /** Destroys the banner / native bound to [container] now (normally done in onDestroy). */
+    public fun unbind(container: ViewGroup) {
+        runOnMain { guard("unbind") { release(container) } }
+    }
+
+    private fun release(container: ViewGroup) {
+        when (val b = container.getTag(R.id.adkit_tag_binding)) {
+            is BannerBinding -> b.destroy()
+            is NativeBinding -> b.destroy()
+        }
+        container.setTag(R.id.adkit_tag_binding, null)
+    }
+
+    /** True when banners / natives for [placement] may show right now (ads on, not premium, enabled…). */
+    public fun isInlineEnabled(placement: String): Boolean = engine?.let { e ->
+        guard("isInlineEnabled") {
+            val format = e.config.placements[placement]?.format ?: return@guard false
+            (format == AdFormat.BANNER || format == AdFormat.NATIVE) &&
+                e.inlineBlock(placement, format, e.inlineState.value)?.hide != true
+        }
+    } ?: false
 
     // endregion
 
@@ -216,8 +264,7 @@ public object AdKit {
             Logger.w("openDebugPanel: not allowed in this build")
             return
         }
-        // TODO(adkit): Session 3 — DebugPanelActivity. Until then, the Ad Inspector.
-        openAdInspector(activity)
+        guard("openDebugPanel") { activity.startActivity(android.content.Intent(activity, com.roviora.adkit.ui.DebugPanelActivity::class.java)) }
     }
 
     /** Google's Ad Inspector (needs the SDK initialised, i.e. consent given). */
